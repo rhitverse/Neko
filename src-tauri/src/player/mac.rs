@@ -82,7 +82,7 @@ fn desk_window(frame: CGRect) -> Retained<NSWindow> {
     window.setOpaque(false);
     window.setBackgroundColor(Some(&NSColor::clearColor()));
     window.setAnimationBehavior(NSWindowAnimationBehavior::None);
-    window.setTitle(ns_string!("Mado wallpaper"));
+    window.setTitle(ns_string!("Neko wallpaper"));
     if let Some(view) = window.contentView() { view.setWantsLayer(true); }
     window.setFrame_display(frame, false);
     window
@@ -192,7 +192,7 @@ fn open_reel(clip: &Clip) -> Reel {
     }
 }
 
-/// Snow, rain, mist and stars are drawn by the system's own particle layer, so Mado does no work per frame.
+/// Snow, rain, mist and stars are drawn by the system's own particle layer, so Neko does no work per frame.
 fn add_movement(layer: &CALayer, picture: &CALayer, movement: Movement, size: CGSize) {
     if movement == Movement::Still { return }
     if movement == Movement::Drift {
@@ -338,5 +338,5 @@ pub fn set_system_picture(display: &str, picture: &Path) {
     let Some(screen) = screen(display) else { return };
     let options = NSDictionary::new();
     let result = unsafe { NSWorkspace::sharedWorkspace().setDesktopImageURL_forScreen_options_error(&url(picture), &screen, &options) };
-    if let Err(problem) = result { eprintln!("Mado could not set the system picture: {problem}"); }
+    if let Err(problem) = result { eprintln!("Neko could not set the system picture: {problem}"); }
 }

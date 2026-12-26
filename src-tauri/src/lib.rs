@@ -51,7 +51,7 @@ impl Mado {
 pub fn change(app: &AppHandle, edit: impl FnOnce(&mut Library)) {
     let mado = app.state::<Mado>();
     let saved = { let mut library = mado.library(); edit(&mut library); mado.store.save(&library) };
-    if let Err(problem) = saved { eprintln!("Mado could not save: {problem}"); }
+    if let Err(problem) = saved { eprintln!("Neko could not save: {problem}"); }
     refresh(app);
 }
 
@@ -144,13 +144,13 @@ pub fn open_window(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
     if let Some(window) = app.get_webview_window("main") { let _ = window.unminimize(); let _ = window.show(); let _ = window.set_focus(); return }
-    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).title("Mado").inner_size(1260.0, 788.0).min_inner_size(1040.0, 700.0).center().transparent(true);
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).title("Neko").inner_size(1260.0, 788.0).min_inner_size(1040.0, 700.0).center().transparent(true);
     #[cfg(target_os = "macos")]
     let window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(22.0, 28.0))
         .effects(tauri::utils::config::WindowEffectsConfig { effects: vec![tauri::window::Effect::HudWindow], state: Some(tauri::window::EffectState::Active), ..Default::default() });
     #[cfg(not(target_os = "macos"))]
     let window = window.decorations(false);
-    if let Err(problem) = window.build() { eprintln!("Mado could not open its window: {problem}"); }
+    if let Err(problem) = window.build() { eprintln!("Neko could not open its window: {problem}"); }
 }
 
 #[tauri::command]
@@ -196,7 +196,7 @@ fn set_sound(app: AppHandle, sound: bool, volume: f32, is_final: bool) {
     let _ = app.run_on_main_thread(move || { look_around(&handle); });
 }
 
-/// Gives every display the system wallpaper it had before Mado.
+/// Gives every display the system wallpaper it had before Neko.
 fn put_back_system_pictures(app: &AppHandle) {
     let before = std::mem::take(&mut app.state::<Mado>().library().before_mado);
     let _ = app.run_on_main_thread(move || for (display, picture) in before { player::set_system_picture(&display, std::path::Path::new(&picture)); });
@@ -206,7 +206,7 @@ fn open_at_login(app: &AppHandle, wanted: bool) {
     if app.state::<Mado>().is_trial || cfg!(debug_assertions) { return }
     let login = app.autolaunch();
     let result = if wanted { login.enable() } else if login.is_enabled().unwrap_or(false) { login.disable() } else { Ok(()) };
-    if let Err(problem) = result { eprintln!("Mado could not change opening at login: {problem}"); }
+    if let Err(problem) = result { eprintln!("Neko could not change opening at login: {problem}"); }
 }
 
 fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -248,7 +248,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![state, put, play, like, remove, keep, set_settings, set_sound, files::bring_in, files::save_still, online::search, online::video_of, online::fetch])
         .setup(start)
         .build(tauri::generate_context!())
-        .expect("Mado could not start")
+        .expect("Neko could not start")
         .run(|app, event| match event {
             RunEvent::ExitRequested { code: None, api, .. } => {
                 api.prevent_exit();

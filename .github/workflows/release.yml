@@ -1,4 +1,4 @@
-# Push a tag such as v0.1.0 to build Mado and put the download in a draft release.
+# Push a tag such as v0.1.0 to build Neko and put the download in a draft release.
 name: Release
 on:
   push:
@@ -23,5 +23,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg Mado.dmg
-          gh release create "$TAG" Mado.dmg --draft --verify-tag --title "Mado $TAG" --notes "For macOS 13 or later, on Apple and Intel Macs. The README explains how to open it the first time."
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg Neko.dmg
+          gh release create "$TAG" Neko.dmg --draft --verify-tag --title "Neko $TAG" --notes "For macOS 13 or later, on Apple and Intel Macs. The README explains how to open it the first time."

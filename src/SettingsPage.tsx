@@ -19,7 +19,7 @@ export function SettingsPage({ view }: { view: View }) {
   };
   return (
     <div className="settings">
-      <p>Open Mado {word('openAtLogin', LOGIN)}. For the system wallpaper and Lock Screen, {word('setSystemPicture', PICTURE)}.</p>
+      <p>Open Neko {word('openAtLogin', LOGIN)}. For the system wallpaper and Lock Screen, {word('setSystemPicture', PICTURE)}.</p>
       <p>Fade between wallpapers {word('fadeSeconds', FADE)}, at {word('speed', SPEED)} speed, with sound {word('sound', SOUND)}.</p>
       <p>When windows cover a wallpaper, {word('whenCovered', COVERED)}. Pause {word('onBattery', BATTERY)}.</p>
       <small>Click any underlined words to change them.</small>

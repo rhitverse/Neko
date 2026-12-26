@@ -19,7 +19,7 @@ const HOSTS: [&str; 4] = ["wikimedia.org", "images-assets.nasa.gov", "rawpixel.c
 pub struct Found { id: String, name: String, kind: Kind, credit: String, preview: String, file: String }
 
 fn agent(whole_call: Option<Duration>) -> ureq::Agent {
-    ureq::Agent::config_builder().user_agent("MadoWallpaper/0.1").https_only(true).timeout_connect(Some(PATIENCE)).timeout_recv_response(Some(PATIENCE)).timeout_global(whole_call).build().into()
+    ureq::Agent::config_builder().user_agent("NekoWallpaper/0.1").https_only(true).timeout_connect(Some(PATIENCE)).timeout_recv_response(Some(PATIENCE)).timeout_global(whole_call).build().into()
 }
 
 fn ask(url: &str, words: &[(&str, &str)]) -> Result<Value, String> {

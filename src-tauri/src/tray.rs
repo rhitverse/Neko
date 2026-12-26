@@ -5,12 +5,12 @@ use tauri::{AppHandle, Manager, image::Image, menu::{Menu, MenuBuilder, MenuItem
 
 fn menu(app: &AppHandle, playing: bool) -> tauri::Result<Menu<tauri::Wry>> {
     let item = |id: &str, text: &str| MenuItemBuilder::with_id(id, text).build(app);
-    MenuBuilder::new(app).item(&item("open", "Open Mado")?).separator().item(&item("play", if playing { "Pause" } else { "Play" })?).item(&item("next", "Next Wallpaper")?).separator().item(&item("quit", "Quit Mado")?).build()
+    MenuBuilder::new(app).item(&item("open", "Open Neko")?).separator().item(&item("play", if playing { "Pause" } else { "Play" })?).item(&item("next", "Next Wallpaper")?).separator().item(&item("quit", "Quit Neko")?).build()
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let playing = app.state::<Mado>().library().playing;
-    TrayIconBuilder::with_id("mado").icon_templated(Image::from_bytes(include_bytes!("../icons/tray.png"))?).tooltip("Mado").menu(&menu(app, playing)?)
+    TrayIconBuilder::with_id("neko").icon_templated(Image::from_bytes(include_bytes!("../icons/tray.png"))?).tooltip("Neko").menu(&menu(app, playing)?)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => open_window(app),
             "play" => change(app, |l| l.playing = !l.playing),
@@ -23,7 +23,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
 
 pub fn update(app: &AppHandle) {
     let playing = app.state::<Mado>().library().playing;
-    if let (Some(tray), Ok(menu)) = (app.tray_by_id("mado"), menu(app, playing)) { let _ = tray.set_menu(Some(menu)); }
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id("neko"), menu(app, playing)) { let _ = tray.set_menu(Some(menu)); }
 }
 
 fn next(app: &AppHandle) {

@@ -1,4 +1,4 @@
-//! Copying people's files into Mado's own folder. Nothing is ever uploaded.
+//! Copying people's files into Neko's own folder. Nothing is ever uploaded.
 
 use crate::{Mado, library::{Kind, Library, Movement, Origin, Store, Wallpaper}, player};
 use serde::Serialize;
@@ -19,7 +19,7 @@ fn kind_of(path: &Path) -> Option<Kind> {
     PICTURES.contains(&ending.as_str()).then_some(Kind::Picture)
 }
 
-/// Opens folders one level deep. Files Mado can't use inside a folder are skipped quietly.
+/// Opens folders one level deep. Files Neko can't use inside a folder are skipped quietly.
 fn spread(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     paths.into_iter().flat_map(|path| {
         if !path.is_dir() { return vec![path] }

@@ -1,12 +1,12 @@
 [package]
-name = "mado"
+name = "neko"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
 description = "Live wallpapers for Mac, Windows and Linux"
 
 [lib]
-name = "mado_lib"
+name = "neko_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

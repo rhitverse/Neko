@@ -58,7 +58,7 @@ export function Explore({ view, isActive, saving, open, save }: { view: View; is
         </div>
         <p>{kind === 'video' ? 'Free videos from NASA.' : 'Free pictures from Wikimedia Commons and Openverse.'} Save one and it stays on your computer.</p>
       </div>
-      {result?.hasFailed && !isLooking && <div className="empty"><p>Mado could not reach the internet, or the library is busy.</p><button className="main" onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>Try again</button></div>}
+      {result?.hasFailed && !isLooking && <div className="empty"><p>Neko could not reach the internet, or the library is busy.</p><button className="main" onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>Try again</button></div>}
       {result && !result.hasFailed && !result.list.length && !isLooking && <p className="empty">Nothing here yet. Try a simpler word, like lake.</p>}
       <div className={'wall' + (isLooking ? ' looking' : '')} aria-busy={isLooking}>
         {!result && SHAPES.map((shape, n) => <div key={n} className="tile" style={{ '--shape': shape, '--n': n } as React.CSSProperties} />)}

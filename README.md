@@ -1,4 +1,4 @@
-# Mado
+# Neko
 
 Free, open source live wallpapers. Use your own videos and pictures, or find free ones inside the app.
 
@@ -14,17 +14,17 @@ You need macOS 13 or later. It works on Apple and Intel Macs.
 Open Terminal, paste this and press Return. Run it again whenever you want the newest version.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/buricodes/mado/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/rhitverse/neko/main/install.sh | sh
 ```
 
 Or do it by hand:
 
-1. Download [Mado.dmg](https://github.com/buricodes/mado/releases/latest/download/Mado.dmg).
-2. Open it and drag Mado into Applications.
-3. Open Mado. The first time, macOS says it can't check the app, because Mado isn't signed with a paid Apple developer account. Click **Done**.
-4. Go to **System Settings**, then **Privacy & Security**, scroll down and click **Open Anyway** next to Mado. You only do this once for each version you download.
+1. Download [Neko.dmg](https://github.com/rhitverse/neko/releases/latest/download/Neko.dmg).
+2. Open it and drag Neko into Applications.
+3. Open Neko. The first time, macOS says it can't check the app, because Neko isn't signed with a paid Apple developer account. Click **Done**.
+4. Go to **System Settings**, then **Privacy & Security**, scroll down and click **Open Anyway** next to Neko. You only do this once for each version you download.
 
-Mado opens when you log in and uses a still from your wallpaper as the system wallpaper. You can change both in Settings.
+Neko opens when you log in and uses a still from your wallpaper as the system wallpaper. You can change both in Settings.
 
 ## Build it yourself
 
@@ -33,10 +33,10 @@ You need Node 22 and Rust.
 
 ```sh
 npm install
-MADO_HOME=/tmp/mado-trial npm run app
+MADO_HOME=/tmp/neko-trial npm run app
 ```
 
-`MADO_HOME` keeps a trial copy in its own folder and leaves your login items and system wallpaper alone.
+`MADO_HOME` keeps a trial copy in its own folder and leaves your login items and system wallpaper alone. The variable name is retained for compatibility with existing development workflows.
 
 ## Check it
 

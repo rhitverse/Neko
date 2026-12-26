@@ -1,4 +1,4 @@
-//! What Mado remembers: your wallpapers, what each display shows, and your settings.
+//! What Neko remembers: your wallpapers, what each display shows, and your settings.
 
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, fs, io, path::{Path, PathBuf}};
@@ -22,7 +22,7 @@ pub struct Wallpaper {
     pub name: String,
     pub kind: Kind,
     pub origin: Origin,
-    /// File names inside Mado's `files` folder.
+    /// File names inside Neko's `files` folder.
     pub file: String,
     pub still: String,
     /// A small copy of the still, for lists.
@@ -60,7 +60,7 @@ pub struct Settings {
     pub volume: f32,
     pub speed: f32,
     pub fade_seconds: f64,
-    /// Also use a still as the normal system wallpaper, so the right picture is there before Mado starts.
+    /// Also use a still as the normal system wallpaper, so the right picture is there before Neko starts.
     pub set_system_picture: bool,
 }
 
@@ -76,12 +76,12 @@ pub struct Library {
     pub wallpapers: Vec<Wallpaper>,
     /// Display id to wallpaper id.
     pub showing: HashMap<String, String>,
-    /// The last wallpaper set anywhere. A display Mado hasn't seen before gets this one.
+    /// The last wallpaper set anywhere. A display Neko hasn't seen before gets this one.
     pub latest: Option<String>,
     pub playing: bool,
     pub welcomed: bool,
     pub settings: Settings,
-    /// The system wallpaper each display had before Mado, so it can be put back.
+    /// The system wallpaper each display had before Neko, so it can be put back.
     pub before_mado: HashMap<String, String>,
 }
 
@@ -116,7 +116,7 @@ impl Library {
     }
 }
 
-/// Mado's folder on disk.
+/// Neko's folder on disk.
 #[derive(Clone)]
 pub struct Store { pub home: PathBuf }
 

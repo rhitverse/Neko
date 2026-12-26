@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Mado",
+  "productName": "Neko",
   "version": "0.1.0",
   "identifier": "app.mado.live",
   "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:5177", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },

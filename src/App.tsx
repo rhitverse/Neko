@@ -55,7 +55,7 @@ export function App() {
     try {
       const { wallpapers, refused } = await mado.bringIn(paths);
       const not = refused.length ? `${refused.length} could not be used` : '';
-      if (!wallpapers.length) { setToast({ text: refused.length === 1 ? `Mado can't play ${refused[0]}. Try MP4, MOV, JPG or PNG` : 'Mado found no videos or pictures there' }); return; }
+      if (!wallpapers.length) { setToast({ text: refused.length === 1 ? `Neko can't play ${refused[0]}. Try MP4, MOV, JPG or PNG` : 'Neko found no videos or pictures there' }); return; }
       if (wallpapers.length === 1 && !display) { setOpen(undefined); setFound(undefined); setDraft(wallpapers[0]); return; }
       let last: Wallpaper | undefined;
       for (const wallpaper of wallpapers) last = await store(view, wallpaper);
@@ -64,7 +64,7 @@ export function App() {
       setToast({ text: [`${wallpapers.length} added`, not].filter(Boolean).join(', ') });
     } catch (problem) {
       console.error(problem);
-      setToast({ text: 'Mado could not read that file' });
+      setToast({ text: 'Neko could not read that file' });
     } finally {
       setBusy(false);
     }
@@ -122,7 +122,7 @@ export function App() {
       if (thenSet) await put(saved, ticked.map((d) => d.id)); else setToast({ text: `${saved.name} is in Yours` });
     } catch (problem) {
       console.error(problem);
-      setToast({ text: 'Mado could not save that. Please try again' });
+      setToast({ text: 'Neko could not save that. Please try again' });
     } finally {
       setBusy(false);
     }
