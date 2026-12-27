@@ -1,6 +1,6 @@
 [package]
 name = "neko"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "Live wallpapers for Mac, Windows and Linux"
