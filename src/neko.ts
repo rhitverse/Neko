@@ -42,7 +42,7 @@ export type View = {
 
 export type Found = { id: string; name: string; kind: 'video' | 'picture'; credit: string; preview: string; file: string };
 
-export const mado = {
+export const neko = {
   state: () => invoke<View>('state'),
   put: (displays: string[], wallpaper: string) => invoke('put', { displays, wallpaper }),
   play: (playing: boolean) => invoke('play', { playing }),
@@ -58,10 +58,10 @@ export const mado = {
   saveStill: async (id: string, picture: Blob) => invoke<string>('save_still', new Uint8Array(await picture.arrayBuffer()), { headers: { wallpaper: id } }),
 };
 
-export function useMado() {
+export function useNeko() {
   const [view, setView] = useState<View>();
   useEffect(() => {
-    mado.state().then(setView);
+    neko.state().then(setView);
     const stop = listen<View>('changed', (event) => setView(event.payload));
     return () => { stop.then((off) => off()); };
   }, []);

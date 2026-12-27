@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
-import { mado, type Found, type View } from './mado';
+import { neko, type Found, type View } from './neko';
 import { SHAPES } from './Yours';
 
 const TOPICS: Record<Found['kind'], [string, string][]> = {
@@ -35,7 +35,7 @@ export function Explore({ view, isActive, saving, open, save }: { view: View; is
     let isOld = false;
     const timer = setTimeout(async () => {
       try {
-        const list = await mado.search(words, kind);
+        const list = await neko.search(words, kind);
         known.current.set(key, list);
         if (!isOld) setResult({ key, list });
       } catch (problem) {
@@ -81,7 +81,7 @@ export function Look({ view, found, saving, setText, save }: { view: View; found
   const [video, setVideo] = useState<string>();
   useEffect(() => {
     let isGone = false;
-    if (found.kind === 'video') mado.videoOf(found).then((url) => { if (!isGone) setVideo(url); }).catch(console.error);
+    if (found.kind === 'video') neko.videoOf(found).then((url) => { if (!isGone) setVideo(url); }).catch(console.error);
     return () => { isGone = true; };
   }, [found]);
   const text = savedText(view, found, saving), isSaving = !!saving;

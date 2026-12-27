@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { link, type Movement, type View, type Wallpaper } from './mado';
+import { link, type Movement, type View, type Wallpaper } from './neko';
 
 /** A wallpaper as it will look: its still at once, then the video or the movement on top while playing. */
 export function Moving({ view, wallpaper, isPlaying }: { view: View; wallpaper: Wallpaper; isPlaying: boolean }) {

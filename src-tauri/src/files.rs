@@ -1,6 +1,6 @@
 //! Copying people's files into Neko's own folder. Nothing is ever uploaded.
 
-use crate::{Mado, library::{Kind, Library, Movement, Origin, Store, Wallpaper}, player};
+use crate::{Neko, library::{Kind, Library, Movement, Origin, Store, Wallpaper}, player};
 use serde::Serialize;
 use std::{collections::HashSet, fs, path::{Path, PathBuf}, sync::atomic::{AtomicU64, Ordering}, time::{SystemTime, UNIX_EPOCH}};
 use tauri::{State, ipc::{InvokeBody, Request}};
@@ -55,10 +55,10 @@ fn copy_in(path: &Path, store: &Store) -> Option<Wallpaper> {
 
 /// Copies files in and hands them back to be named. They join the library when `keep` is called.
 #[tauri::command(async)]
-pub fn bring_in(mado: State<Mado>, paths: Vec<PathBuf>) -> Arrived {
+pub fn bring_in(neko: State<Neko>, paths: Vec<PathBuf>) -> Arrived {
     let mut arrived = Arrived::default();
     for path in spread(paths) {
-        match copy_in(&path, &mado.store) {
+        match copy_in(&path, &neko.store) {
             Some(wallpaper) => arrived.wallpapers.push(wallpaper),
             None => arrived.refused.push(path.file_name().unwrap_or_default().to_string_lossy().into_owned()),
         }
@@ -68,12 +68,12 @@ pub fn bring_in(mado: State<Mado>, paths: Vec<PathBuf>) -> Arrived {
 
 /// Saves the picture that stands in for a video. The window sends the JPEG itself, with the wallpaper's id beside it.
 #[tauri::command]
-pub fn save_still(mado: State<Mado>, request: Request) -> Result<String, String> {
+pub fn save_still(neko: State<Neko>, request: Request) -> Result<String, String> {
     let id = request.headers().get("wallpaper").and_then(|v| v.to_str().ok()).filter(|id| id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')).ok_or("Missing wallpaper id")?;
     let InvokeBody::Raw(picture) = request.body() else { return Err("Expected a picture".into()) };
     // A new name each time, so the system notices when the picture changes.
     let name = format!("{id}-still-{}.jpg", new_id());
-    fs::write(mado.store.file(&name), picture).map_err(|e| e.to_string())?;
+    fs::write(neko.store.file(&name), picture).map_err(|e| e.to_string())?;
     Ok(name)
 }
 
@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn folders_are_opened_and_other_files_skipped() {
-        let folder = std::env::temp_dir().join(format!("mado-spread-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("neko-spread-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         for name in ["b.mp4", "a.JPG", "notes.txt"] { fs::write(folder.join(name), "x").unwrap(); }
         assert_eq!(spread(vec![folder.clone()]), vec![folder.join("a.JPG"), folder.join("b.mp4")]);
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn sweeping_an_empty_library_deletes_nothing() {
-        let store = Store::open(std::env::temp_dir().join(format!("mado-sweep-{}", std::process::id()))).unwrap();
+        let store = Store::open(std::env::temp_dir().join(format!("neko-sweep-{}", std::process::id()))).unwrap();
         fs::write(store.file("mine.mp4"), "x").unwrap();
         sweep(&store, &Library::default());
         assert!(store.file("mine.mp4").exists());

@@ -10,7 +10,7 @@ import { Edit } from './Edit';
 import { Explore, Look, type Saving } from './Explore';
 import { Home } from './Home';
 import { Icon } from './Icon';
-import { mado, shownOn, useMado, type Found, type Wallpaper } from './mado';
+import { neko, shownOn, useNeko, type Found, type Wallpaper } from './neko';
 import { SettingsPage } from './SettingsPage';
 import { Welcome } from './Welcome';
 import { Yours } from './Yours';
@@ -20,7 +20,7 @@ type Tab = (typeof TABS)[number][0] | 'add' | 'welcome';
 type Toast = { text: string; undo?: () => void };
 
 export function App() {
-  const view = useMado();
+  const view = useNeko();
   const [tab, setTab] = useState<Tab>('home');
   const [current, setCurrent] = useState<string>();
   const [open, setOpen] = useState<string>();
@@ -46,20 +46,20 @@ export function App() {
   const put = useCallback(async (wallpaper: Wallpaper, displays: string[]) => {
     if (!view) return;
     await fly(view, wallpaper, displays);
-    await mado.put(displays, wallpaper.id);
+    await neko.put(displays, wallpaper.id);
   }, [view]);
 
   const bringIn = useCallback(async (paths: string[], display?: string) => {
     if (!view || !paths.length) return;
     setBusy(true);
     try {
-      const { wallpapers, refused } = await mado.bringIn(paths);
+      const { wallpapers, refused } = await neko.bringIn(paths);
       const not = refused.length ? `${refused.length} could not be used` : '';
       if (!wallpapers.length) { setToast({ text: refused.length === 1 ? `Neko can't play ${refused[0]}. Try MP4, MOV, JPG or PNG` : 'Neko found no videos or pictures there' }); return; }
       if (wallpapers.length === 1 && !display) { setOpen(undefined); setFound(undefined); setDraft(wallpapers[0]); return; }
       let last: Wallpaper | undefined;
       for (const wallpaper of wallpapers) last = await store(view, wallpaper);
-      if (display && last) { await mado.put([display], last.id); setToast({ text: `${last.name} is on ${view.displays.find((d) => d.id === display)?.name}` }); return; }
+      if (display && last) { await neko.put([display], last.id); setToast({ text: `${last.name} is on ${view.displays.find((d) => d.id === display)?.name}` }); return; }
       setTab('yours');
       setToast({ text: [`${wallpapers.length} added`, not].filter(Boolean).join(', ') });
     } catch (problem) {
@@ -99,7 +99,7 @@ export function App() {
     label: (w: Wallpaper) => (isOn(w) ? 'On ' : 'Set on ') + where,
     isOn,
     set: (w: Wallpaper) => put(w, ticked.map((d) => d.id)),
-    like: (w: Wallpaper) => mado.like(w.id, !w.liked),
+    like: (w: Wallpaper) => neko.like(w.id, !w.liked),
     open: (w: Wallpaper) => setOpen(w.id),
   };
 
@@ -109,8 +109,8 @@ export function App() {
     if (wallpapers.length === 1) { setToast({ text: 'Keep at least one wallpaper' }); return; }
     const displays = view.displays.filter((d) => shownOn(view, d.id)?.id === w.id).map((d) => d.id);
     setOpen(undefined);
-    await mado.remove(w.id);
-    setToast({ text: `${w.name} removed`, undo: async () => { setToast(undefined); await mado.keep(w); if (displays.length) await mado.put(displays, w.id); } });
+    await neko.remove(w.id);
+    setToast({ text: `${w.name} removed`, undo: async () => { setToast(undefined); await neko.keep(w); if (displays.length) await neko.put(displays, w.id); } });
   };
   const save = async (w: Wallpaper, thenSet: boolean) => {
     setBusy(true);
@@ -131,7 +131,7 @@ export function App() {
     if (saving) { setToast({ text: 'One at a time. The last one is still saving' }); return; }
     setSaving({ id: from.id, part: 0 });
     try {
-      const saved = wallpapers.find((w) => w.id === from.id) ?? await store(view, await mado.fetch(from));
+      const saved = wallpapers.find((w) => w.id === from.id) ?? await store(view, await neko.fetch(from));
       if (thenSet) await put(saved, ticked.map((d) => d.id));
       setToast({ text: `${saved.name} is ${thenSet ? 'on ' + where : 'in Yours'}` });
     } catch (problem) {

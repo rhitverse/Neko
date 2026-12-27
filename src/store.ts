@@ -1,4 +1,4 @@
-import { link, mado, type View, type Wallpaper } from './mado';
+import { link, neko, type View, type Wallpaper } from './neko';
 import { findGoodFrame, isDull, openPicture, openVideo, snap, withoutBlackEnds } from './media';
 
 const STILL_WIDTH = 3840;
@@ -12,14 +12,14 @@ export async function store(view: View, wallpaper: Wallpaper) {
     const video = await openVideo(url);
     if (next.end <= next.start) Object.assign(next, await withoutBlackEnds(video));
     await findGoodFrame(video, next.start, next.end);
-    next.still = await mado.saveStill(next.id, await snap(video, STILL_WIDTH));
-    next.thumb = await mado.saveStill(next.id, await snap(video, THUMB_WIDTH));
+    next.still = await neko.saveStill(next.id, await snap(video, STILL_WIDTH));
+    next.thumb = await neko.saveStill(next.id, await snap(video, THUMB_WIDTH));
     video.removeAttribute('src');
     video.load();
   } else {
-    next.thumb = await mado.saveStill(next.id, await snap(await openPicture(url), THUMB_WIDTH));
+    next.thumb = await neko.saveStill(next.id, await snap(await openPicture(url), THUMB_WIDTH));
   }
-  await mado.keep(next);
+  await neko.keep(next);
   return next;
 }
 
