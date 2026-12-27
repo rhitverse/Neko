@@ -1,6 +1,6 @@
 //! Finding free wallpapers online. Only the search words are sent, and only public domain work comes back.
 
-use crate::{Mado, library::{Kind, Movement, Origin, Wallpaper}, player};
+use crate::{Neko, library::{Kind, Movement, Origin, Wallpaper}, player};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{fs, io::{Read, Write}, path::Path, thread::sleep, time::Duration};
@@ -136,13 +136,13 @@ pub fn video_of(found: Found) -> Result<String, String> {
 
 /// Downloads one wallpaper, telling the window how far along it is.
 #[tauri::command(async)]
-pub fn fetch(app: AppHandle, mado: State<Mado>, found: Found) -> Result<Wallpaper, String> {
+pub fn fetch(app: AppHandle, neko: State<Neko>, found: Found) -> Result<Wallpaper, String> {
     if !is_known(&found.file) { return Err("Unknown place".into()) }
     let ending = if found.kind == Kind::Video { "mp4" } else if found.file.to_lowercase().ends_with(".png") { "png" } else { "jpg" };
     // Worked out again here, because it becomes a file name.
     let id = id("saved", &found.id);
     let file = format!("{id}.{ending}");
-    let path = mado.store.file(&file);
+    let path = neko.store.file(&file);
     let saved = download(&found.file, &path, |part| { let _ = app.emit("fetching", part); });
     if let Err(problem) = saved.and_then(|()| if found.kind == Kind::Video && !player::can_play(&path) { Err("This video can't be played here".into()) } else { Ok(()) }) {
         let _ = fs::remove_file(&path);

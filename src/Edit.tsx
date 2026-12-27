@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { link, MOVEMENTS, type View, type Wallpaper } from './mado';
+import { link, MOVEMENTS, type View, type Wallpaper } from './neko';
 import { filmstrip } from './media';
 import { Moving } from './Moving';
 

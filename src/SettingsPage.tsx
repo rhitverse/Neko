@@ -1,4 +1,4 @@
-import { mado, type Settings, type View } from './mado';
+import { neko, type Settings, type View } from './neko';
 
 type Choice<K extends keyof Settings> = [Settings[K], string][];
 
@@ -15,7 +15,7 @@ export function SettingsPage({ view }: { view: View }) {
   const word = <K extends keyof Settings>(key: K, choices: Choice<K>) => {
     const place = Math.max(0, choices.findIndex(([value]) => value === settings[key]));
     const next = choices[(place + 1) % choices.length][0];
-    return <button className="value" onClick={() => mado.setSettings({ ...settings, [key]: next })}><span key={place}>{choices[place][1]}</span></button>;
+    return <button className="value" onClick={() => neko.setSettings({ ...settings, [key]: next })}><span key={place}>{choices[place][1]}</span></button>;
   };
   return (
     <div className="settings">

@@ -33,10 +33,10 @@ You need Node 22 and Rust.
 
 ```sh
 npm install
-MADO_HOME=/tmp/neko-trial npm run app
+NEKO_HOME=/tmp/neko-trial npm run app
 ```
 
-`MADO_HOME` keeps a trial copy in its own folder and leaves your login items and system wallpaper alone. The variable name is retained for compatibility with existing development workflows.
+`NEKO_HOME` keeps a trial copy in its own folder and leaves your login items and system wallpaper alone. The variable name is retained for compatibility with existing development workflows.
 
 ## Check it
 

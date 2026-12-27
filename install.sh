@@ -3,7 +3,7 @@
 set -eu
 
 main() {
-  folder="${MADO_APPS:-/Applications}"
+  folder="${NEKO_APPS:-/Applications}"
   app="$folder/Neko.app"
 
   [ "$(uname)" = Darwin ] || stop "Neko only works on the Mac for now."

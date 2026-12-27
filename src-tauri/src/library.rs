@@ -82,12 +82,12 @@ pub struct Library {
     pub welcomed: bool,
     pub settings: Settings,
     /// The system wallpaper each display had before Neko, so it can be put back.
-    pub before_mado: HashMap<String, String>,
+    pub before_neko: HashMap<String, String>,
 }
 
 impl Default for Library {
     fn default() -> Self {
-        Self { wallpapers: vec![], showing: HashMap::new(), latest: None, playing: true, welcomed: false, settings: Settings::default(), before_mado: HashMap::new() }
+        Self { wallpapers: vec![], showing: HashMap::new(), latest: None, playing: true, welcomed: false, settings: Settings::default(), before_neko: HashMap::new() }
     }
 }
 
@@ -155,7 +155,7 @@ mod tests {
     }
 
     fn store(name: &str) -> Store {
-        let home = std::env::temp_dir().join(format!("mado-test-{name}-{}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("neko-test-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&home);
         Store::open(home).unwrap()
     }

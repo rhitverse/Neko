@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Actions } from './App';
-import { about, link, shownOn, type View, type Wallpaper } from './mado';
+import { about, link, shownOn, type View, type Wallpaper } from './neko';
 
 const KINDS: [string, (w: Wallpaper) => boolean, string][] = [
   ['Everything', () => true, ''],

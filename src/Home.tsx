@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Actions } from './App';
 import { Icon } from './Icon';
-import { about, link, type View, type Wallpaper } from './mado';
+import { about, link, type View, type Wallpaper } from './neko';
 import { Moving } from './Moving';
 
 const SHELF_STEP = 142;

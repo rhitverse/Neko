@@ -1,6 +1,6 @@
 import type { Actions } from './App';
 import { Icon } from './Icon';
-import { about, type View, type Wallpaper } from './mado';
+import { about, type View, type Wallpaper } from './neko';
 import { Moving } from './Moving';
 
 export function Detail({ view, wallpaper, actions, edit, remove }: { view: View; wallpaper: Wallpaper; actions: Actions; edit: () => void; remove: () => void }) {
