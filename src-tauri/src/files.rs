@@ -1,6 +1,7 @@
 //! Copying people's files into Neko's own folder. Nothing is ever uploaded.
 
 use crate::{Neko, library::{Kind, Library, Movement, Origin, Store, Wallpaper}, player};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Serialize;
 use std::{collections::HashSet, fs, path::{Path, PathBuf}, sync::atomic::{AtomicU64, Ordering}, time::{SystemTime, UNIX_EPOCH}};
 use tauri::{State, ipc::{InvokeBody, Request}};
@@ -56,6 +57,10 @@ fn copy_in(path: &Path, store: &Store) -> Option<Wallpaper> {
 /// Copies files in and hands them back to be named. They join the library when `keep` is called.
 #[tauri::command(async)]
 pub fn bring_in(neko: State<Neko>, paths: Vec<PathBuf>) -> Arrived {
+    bring_in_paths(&neko, paths)
+}
+
+pub fn bring_in_paths(neko: &Neko, paths: Vec<PathBuf>) -> Arrived {
     let mut arrived = Arrived::default();
     for path in spread(paths) {
         match copy_in(&path, &neko.store) {
@@ -71,6 +76,17 @@ pub fn bring_in(neko: State<Neko>, paths: Vec<PathBuf>) -> Arrived {
 pub fn save_still(neko: State<Neko>, request: Request) -> Result<String, String> {
     let id = request.headers().get("wallpaper").and_then(|v| v.to_str().ok()).filter(|id| id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')).ok_or("Missing wallpaper id")?;
     let InvokeBody::Raw(picture) = request.body() else { return Err("Expected a picture".into()) };
+    save_still_file(&neko, id, picture)
+}
+
+#[tauri::command]
+pub fn save_still_android(neko: State<Neko>, id: String, picture: String) -> Result<String, String> {
+    let picture = STANDARD.decode(picture).map_err(|_| "Expected a picture")?;
+    save_still_file(&neko, &id, &picture)
+}
+
+fn save_still_file(neko: &Neko, id: &str, picture: &[u8]) -> Result<String, String> {
+    if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') { return Err("Missing wallpaper id".into()) }
     // A new name each time, so the system notices when the picture changes.
     let name = format!("{id}-still-{}.jpg", new_id());
     fs::write(neko.store.file(&name), picture).map_err(|e| e.to_string())?;

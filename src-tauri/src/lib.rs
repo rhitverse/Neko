@@ -3,17 +3,29 @@ mod online;
 mod library;
 mod player;
 mod rest;
+#[cfg(not(target_os = "android"))]
 mod tray;
 
 use library::{Library, Origin, Settings, Store, Wallpaper};
 use player::{Clip, Display};
 use rest::{Power, Reason};
 use serde::Serialize;
-use std::{collections::HashMap, path::PathBuf, sync::{Mutex, MutexGuard}, time::Duration};
-use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder};
+#[cfg(target_os = "android")]
+use serde::Deserialize;
+use std::{collections::HashMap, path::PathBuf, sync::{Mutex, MutexGuard}};
+#[cfg(target_os = "android")]
+use std::fs;
+#[cfg(not(target_os = "android"))]
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
+#[cfg(not(target_os = "android"))]
+use tauri::{WebviewUrl, WebviewWindowBuilder};
+#[cfg(not(target_os = "android"))]
 use tauri_plugin_autostart::ManagerExt;
 
+#[cfg(not(target_os = "android"))]
 const LOOK_AGAIN: Duration = Duration::from_secs(2);
+#[cfg(not(target_os = "android"))]
 const LOOKS_PER_BATTERY_CHECK: u32 = 10;
 
 pub struct Neko {
@@ -30,6 +42,30 @@ pub struct Neko {
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct View { library: Library, displays: Vec<Display>, resting: HashMap<String, Reason>, folder: PathBuf, system: &'static str }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AndroidWallpaperRequest { file: String, kind: String, start: f64, end: f64, sound: bool, volume: f32 }
+
+#[cfg(target_os = "android")]
+struct AndroidWallpaper(tauri::plugin::PluginHandle<tauri::Wry>);
+
+#[cfg(target_os = "android")]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AndroidAudioRequest { sound: bool, volume: f32 }
+
+#[cfg(target_os = "android")]
+struct AndroidMediaPicker(tauri::plugin::PluginHandle<tauri::Wry>);
+
+#[cfg(target_os = "android")]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AndroidPickerRequest { multiple: bool }
+
+#[cfg(target_os = "android")]
+#[derive(Deserialize)]
+struct AndroidPickerResult { files: Vec<String> }
 
 impl Neko {
     fn library(&self) -> MutexGuard<'_, Library> { self.library.lock().unwrap() }
@@ -61,6 +97,7 @@ fn refresh(app: &AppHandle) {
 }
 
 fn announce(app: &AppHandle) {
+    #[cfg(not(target_os = "android"))]
     tray::update(app);
     let _ = app.emit("changed", app.state::<Neko>().view());
 }
@@ -110,6 +147,7 @@ fn look_around(app: &AppHandle) -> bool {
     changed
 }
 
+#[cfg(not(target_os = "android"))]
 fn keep_watch(app: AppHandle) {
     std::thread::spawn(move || for look in 0u32.. {
         if look % LOOKS_PER_BATTERY_CHECK == 0 { *app.state::<Neko>().power.lock().unwrap() = rest::read_power(); }
@@ -127,7 +165,7 @@ fn keep_watch(app: AppHandle) {
 }
 
 /// Test builds only: runs `test.js` from the trial folder in the window, so tests can press real buttons.
-#[cfg(debug_assertions)]
+#[cfg(all(debug_assertions, not(target_os = "android")))]
 fn run_test_script(app: &AppHandle) {
     let neko = app.state::<Neko>();
     let file = neko.store.home.join("test.js");
@@ -140,6 +178,7 @@ fn run_test_script(app: &AppHandle) {
 }
 
 /// The window only exists while it is open. Closing it frees everything it used.
+#[cfg(not(target_os = "android"))]
 pub fn open_window(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
@@ -155,6 +194,66 @@ pub fn open_window(app: &AppHandle) {
 
 #[tauri::command]
 fn state(neko: State<Neko>) -> View { neko.view() }
+
+#[tauri::command]
+fn apply_android_wallpaper(app: AppHandle, file: String, kind: String, start: f64, end: f64, sound: bool, volume: f32) -> Result<(), String> {
+    let request = AndroidWallpaperRequest { file, kind, start, end, sound, volume };
+    #[cfg(target_os = "android")]
+    {
+        return app.state::<AndroidWallpaper>().0
+            .run_mobile_plugin::<serde_json::Value>("apply", request)
+            .map(|_| ())
+            .map_err(|problem| problem.to_string());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, request);
+        Err("Android wallpaper previews are only available on Android.".into())
+    }
+}
+
+#[tauri::command]
+async fn pick_android_files(app: AppHandle) -> Result<Vec<String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        let picker = app.state::<AndroidMediaPicker>();
+        return picker.0.run_mobile_plugin_async::<AndroidPickerResult>("pick", AndroidPickerRequest { multiple: true })
+            .await.map(|result| result.files).map_err(|problem| problem.to_string());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err("The Android file picker is only available on Android.".into())
+    }
+}
+
+#[tauri::command(async)]
+fn bring_in_android_files(app: AppHandle, neko: State<Neko>, paths: Vec<String>) -> Result<files::Arrived, String> {
+    #[cfg(target_os = "android")]
+    {
+        if paths.is_empty() { return Ok(files::Arrived::default()) }
+        let root = app.path().cache_dir().map_err(|problem| problem.to_string())?.join("neko-import").canonicalize().map_err(|problem| problem.to_string())?;
+        let mut sources = Vec::with_capacity(paths.len());
+        let mut folders = Vec::with_capacity(paths.len());
+        for path in paths {
+            let source = PathBuf::from(path).canonicalize().map_err(|problem| problem.to_string())?;
+            let folder = source.parent().ok_or("Invalid Android picker result")?;
+            if folder.parent() != Some(root.as_path()) || !source.is_file() { return Err("Invalid Android picker result".into()) }
+            folders.push(folder.to_path_buf());
+            sources.push(source);
+        }
+        let arrived = files::bring_in_paths(&neko, sources);
+        for folder in folders {
+            if let Err(problem) = fs::remove_dir_all(&folder) { eprintln!("Neko could not clean up an imported file: {problem}"); }
+        }
+        return Ok(arrived);
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, neko, paths);
+        Err("Android file imports are only available on Android.".into())
+    }
+}
 
 #[tauri::command]
 fn put(app: AppHandle, displays: Vec<String>, wallpaper: String) { change(&app, |l| { l.set(&displays, &wallpaper); l.welcomed = true; }) }
@@ -188,12 +287,21 @@ fn set_settings(app: AppHandle, settings: Settings) {
 
 /// Changes the sound straight away. While the slider is still moving nothing is written to disk.
 #[tauri::command]
-fn set_sound(app: AppHandle, sound: bool, volume: f32, is_final: bool) {
+fn set_sound(app: AppHandle, sound: bool, volume: f32, is_final: bool) -> Result<(), String> {
     let edit = move |l: &mut Library| { l.settings.sound = sound; l.settings.volume = volume.clamp(0.0, 1.0); };
-    if is_final { return change(&app, edit) }
-    edit(&mut app.state::<Neko>().library());
-    let handle = app.clone();
-    let _ = app.run_on_main_thread(move || { look_around(&handle); });
+    if is_final {
+        change(&app, edit);
+    } else {
+        edit(&mut app.state::<Neko>().library());
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || { look_around(&handle); });
+    }
+    #[cfg(target_os = "android")]
+    app.state::<AndroidWallpaper>().0
+        .run_mobile_plugin::<serde_json::Value>("setAudio", AndroidAudioRequest { sound, volume: volume.clamp(0.0, 1.0) })
+        .map(|_| ())
+        .map_err(|problem| problem.to_string())?;
+    Ok(())
 }
 
 /// Gives every display the system wallpaper it had before Neko.
@@ -202,12 +310,16 @@ fn put_back_system_pictures(app: &AppHandle) {
     let _ = app.run_on_main_thread(move || for (display, picture) in before { player::set_system_picture(&display, std::path::Path::new(&picture)); });
 }
 
+#[cfg(not(target_os = "android"))]
 fn open_at_login(app: &AppHandle, wanted: bool) {
     if app.state::<Neko>().is_trial || cfg!(debug_assertions) { return }
     let login = app.autolaunch();
     let result = if wanted { login.enable() } else if login.is_enabled().unwrap_or(false) { login.disable() } else { Ok(()) };
     if let Err(problem) = result { eprintln!("Neko could not change opening at login: {problem}"); }
 }
+
+#[cfg(target_os = "android")]
+fn open_at_login(_: &AppHandle, _: bool) {}
 
 fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let trial = std::env::var_os("NEKO_HOME").map(PathBuf::from);
@@ -220,43 +332,71 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         store.save(&library)?;
     }
     files::sweep(&store, &library);
-    let (wants_login, welcomed) = (library.settings.open_at_login, library.welcomed);
+    let wants_login = library.settings.open_at_login;
+    #[cfg(not(target_os = "android"))]
+    let welcomed = library.welcomed;
     app.manage(Neko { store, library: Mutex::new(library), displays: Mutex::default(), resting: Mutex::default(), power: Mutex::default(), is_trial });
 
     let handle = app.handle();
     open_at_login(handle, wants_login);
+    #[cfg(not(target_os = "android"))]
     tray::build(handle)?;
     show_all(handle);
+    #[cfg(not(target_os = "android"))]
     keep_watch(handle.clone());
-    let opened_by_the_system = std::env::args().any(|a| a == "--quiet");
-    if opened_by_the_system && welcomed {
-        #[cfg(target_os = "macos")]
-        let _ = handle.set_activation_policy(tauri::ActivationPolicy::Accessory);
-    } else {
-        open_window(handle);
+    #[cfg(not(target_os = "android"))]
+    {
+        let opened_by_the_system = std::env::args().any(|a| a == "--quiet");
+        if opened_by_the_system && welcomed {
+            #[cfg(target_os = "macos")]
+            let _ = handle.set_activation_policy(tauri::ActivationPolicy::Accessory);
+        } else {
+            open_window(handle);
+        }
     }
     Ok(())
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let mut builder = tauri::Builder::default();
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
     // A trial copy may run beside the real one.
-    if std::env::var_os("NEKO_HOME").is_none() { builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| open_window(app))); }
+    #[cfg(not(target_os = "android"))]
+    let builder = if std::env::var_os("NEKO_HOME").is_none() { builder.plugin(tauri_plugin_single_instance::init(|app, _, _| open_window(app))) } else { builder };
+    #[cfg(not(target_os = "android"))]
+    let builder = builder.plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--quiet"])));
+    #[cfg(target_os = "android")]
+    let builder = builder
+        .plugin(tauri::plugin::Builder::<tauri::Wry, ()>::new("wallpaper")
+            .setup(|app, api| {
+                let handle = api.register_android_plugin("app.neko.live", "WallpaperPlugin")?;
+                app.manage(AndroidWallpaper(handle));
+                Ok(())
+            })
+            .build())
+        .plugin(tauri::plugin::Builder::<tauri::Wry, ()>::new("media-picker")
+            .setup(|app, api| {
+                let handle = api.register_android_plugin("app.neko.live", "MediaPickerPlugin")?;
+                app.manage(AndroidMediaPicker(handle));
+                Ok(())
+            })
+            .build());
     builder
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--quiet"])))
-        .invoke_handler(tauri::generate_handler![state, put, play, like, remove, keep, set_settings, set_sound, files::bring_in, files::save_still, online::search, online::video_of, online::fetch])
+        .invoke_handler(tauri::generate_handler![state, apply_android_wallpaper, pick_android_files, bring_in_android_files, put, play, like, remove, keep, set_settings, set_sound, files::bring_in, files::save_still, files::save_still_android, online::search, online::video_of, online::fetch])
         .setup(start)
         .build(tauri::generate_context!())
         .expect("Neko could not start")
-        .run(|app, event| match event {
+        .run(|_app, event| match event {
             RunEvent::ExitRequested { code: None, api, .. } => {
+                #[cfg(not(target_os = "android"))]
                 api.prevent_exit();
+                #[cfg(target_os = "android")]
+                let _ = api;
                 #[cfg(target_os = "macos")]
-                let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+                let _ = _app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             }
             #[cfg(target_os = "macos")]
-            RunEvent::Reopen { .. } => open_window(app),
+            RunEvent::Reopen { .. } => open_window(_app),
             _ => {}
         });
 }

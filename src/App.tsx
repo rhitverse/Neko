@@ -41,21 +41,31 @@ export function App() {
   }, [toast]);
 
   const ticked = view?.displays.filter((d) => !unticked.includes(d.id)) ?? [];
-  const where = ticked.length === 1 ? ticked[0].name : ticked.length === view?.displays.length ? 'all displays' : `${ticked.length} displays`;
+  const where = view?.system === 'android' ? 'your phone' : ticked.length === 1 ? ticked[0].name : ticked.length === view?.displays.length ? 'all displays' : `${ticked.length} displays`;
 
   const put = useCallback(async (wallpaper: Wallpaper, displays: string[]) => {
     if (!view) return;
-    await fly(view, wallpaper, displays);
-    await neko.put(displays, wallpaper.id);
+    try {
+      if (view.system === 'android') {
+        await neko.applyAndroidWallpaper({ file: `${view.folder}/${wallpaper.file}`, kind: wallpaper.kind, start: wallpaper.start, end: wallpaper.end, sound: view.library.settings.sound, volume: view.library.settings.volume });
+        await neko.put([], wallpaper.id);
+        return;
+      }
+      await fly(view, wallpaper, displays);
+      await neko.put(displays, wallpaper.id);
+    } catch (problem) {
+      console.error(problem);
+      setToast({ text: `Neko could not set that wallpaper: ${problem instanceof Error ? problem.message : String(problem)}` });
+    }
   }, [view]);
 
   const bringIn = useCallback(async (paths: string[], display?: string) => {
     if (!view || !paths.length) return;
     setBusy(true);
     try {
-      const { wallpapers, refused } = await neko.bringIn(paths);
+      const { wallpapers, refused } = view.system === 'android' ? await neko.bringInAndroidFiles(paths) : await neko.bringIn(paths);
       const not = refused.length ? `${refused.length} could not be used` : '';
-      if (!wallpapers.length) { setToast({ text: refused.length === 1 ? `Neko can't play ${refused[0]}. Try MP4, MOV, JPG or PNG` : 'Neko found no videos or pictures there' }); return; }
+      if (!wallpapers.length) { setToast({ text: refused.length === 1 ? `Neko can't play ${refused[0]}. Try ${view.system === 'android' ? 'MP4, M4V, JPG, PNG or WebP' : 'MP4, MOV, JPG or PNG'}` : 'Neko found no videos or pictures there' }); return; }
       if (wallpapers.length === 1 && !display) { setOpen(undefined); setFound(undefined); setDraft(wallpapers[0]); return; }
       let last: Wallpaper | undefined;
       for (const wallpaper of wallpapers) last = await store(view, wallpaper);
@@ -79,6 +89,7 @@ export function App() {
   latest.current = bringIn;
   useEffect(() => {
     const under = (at: { x: number; y: number }) => document.elementFromPoint(at.x / devicePixelRatio, at.y / devicePixelRatio)?.closest<HTMLElement>('[data-display]')?.dataset.display;
+    if (!view || view.system === 'android') return;
     const stop = getCurrentWebview().onDragDropEvent(({ payload }) => {
       if (payload.type === 'leave') { setDragging(false); setOver(undefined); return; }
       setOver(under(payload.position));
@@ -88,13 +99,13 @@ export function App() {
       setOver(undefined);
     });
     return () => { stop.then((off) => off()); };
-  }, []);
+  }, [view?.system]);
 
   if (!view) return null;
   const { wallpapers } = view.library;
   const shown = wallpapers.find((w) => w.id === current) ?? shownOn(view, view.displays[0]?.id ?? '') ?? wallpapers[0];
   const detail = wallpapers.find((w) => w.id === open);
-  const isOn = (w: Wallpaper) => ticked.every((d) => shownOn(view, d.id)?.id === w.id);
+  const isOn = (w: Wallpaper) => view.system === 'android' ? view.library.latest === w.id : ticked.every((d) => shownOn(view, d.id)?.id === w.id);
   const actions = {
     label: (w: Wallpaper) => (isOn(w) ? 'On ' : 'Set on ') + where,
     isOn,
@@ -122,7 +133,7 @@ export function App() {
       if (thenSet) await put(saved, ticked.map((d) => d.id)); else setToast({ text: `${saved.name} is in Yours` });
     } catch (problem) {
       console.error(problem);
-      setToast({ text: 'Neko could not save that. Please try again' });
+      setToast({ text: `Neko could not save that: ${problem instanceof Error ? problem.message : String(problem)}` });
     } finally {
       setBusy(false);
     }
@@ -136,25 +147,26 @@ export function App() {
       setToast({ text: `${saved.name} is ${thenSet ? 'on ' + where : 'in Yours'}` });
     } catch (problem) {
       console.error(problem);
-      setToast({ text: 'That one could not be saved. Please try again' });
+      setToast({ text: `Neko could not save that: ${problem instanceof Error ? problem.message : String(problem)}` });
     } finally {
       setSaving(undefined);
     }
   };
   const isCovered = !!detail || !!draft || !!found;
   const page = (name: Tab) => 'page' + (tab !== name ? ' off' : isCovered ? ' back' : '');
+  const onError = (text: string) => setToast({ text });
 
   return (
     <main className={`app ${view.system}`}>
-      <section className={page('home')} aria-label="Home" inert={tab !== 'home' || isCovered}>{shown && <Home view={view} current={shown} isActive={tab === 'home' && !isCovered} choose={(w) => setCurrent(w.id)} actions={actions} />}</section>
+      <section className={page('home')} aria-label="Home" inert={tab !== 'home' || isCovered}>{shown && <Home view={view} current={shown} isActive={tab === 'home' && !isCovered} choose={(w) => setCurrent(w.id)} actions={actions} onError={onError} />}</section>
       <section className={page('explore')} aria-label="Explore" inert={tab !== 'explore' || isCovered}><Explore view={view} isActive={tab === 'explore'} saving={saving} open={setFound} save={saveFound} /></section>
       <section className={page('yours')} aria-label="Yours" inert={tab !== 'yours' || isCovered}><Yours view={view} actions={actions} add={() => go('add')} /></section>
       <section className={page('settings')} aria-label="Settings" inert={tab !== 'settings' || isCovered}><SettingsPage view={view} /></section>
-      <section className={page('add')} aria-label="Add your own" inert={tab !== 'add' || isCovered}><Add bringIn={bringIn} isBusy={isBusy} /></section>
+      <section className={page('add')} aria-label="Add your own" inert={tab !== 'add' || isCovered}><Add bringIn={bringIn} isBusy={isBusy} system={view.system} onError={(text) => setToast({ text })} /></section>
       <section className={page('welcome')} aria-label="Welcome" inert={tab !== 'welcome' || isCovered}><Welcome view={view} add={() => go('add')} pick={(w) => { setCurrent(w.id); setTab('home'); put(w, view.displays.map((d) => d.id)); }} /></section>
-      {detail && <Detail key={detail.id} view={view} wallpaper={detail} actions={actions} edit={() => { setOpen(undefined); setDraft(detail); }} remove={() => remove(detail)} />}
+      {detail && <Detail key={detail.id} view={view} wallpaper={detail} actions={actions} edit={() => { setOpen(undefined); setDraft(detail); }} remove={() => remove(detail)} onError={onError} />}
       {found && <Look key={found.id} view={view} found={found} saving={saving} setText={'Set on ' + where} save={saveFound} />}
-      {draft && <Edit key={draft.id} view={view} wallpaper={draft} setText={'Set on ' + where} isBusy={isBusy} save={save} />}
+      {draft && <Edit key={draft.id} view={view} wallpaper={draft} setText={'Set on ' + where} isBusy={isBusy} save={save} onError={onError} />}
 
       <header data-tauri-drag-region>
         {isCovered && <button className="word on leave" onClick={uncover}><Icon name="back" />{draft ? 'Cancel' : 'Back'}</button>}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { link, MOVEMENTS, type View, type Wallpaper } from './neko';
+import { AndroidAudio } from './AndroidAudio';
 import { filmstrip } from './media';
 import { Moving } from './Moving';
 
@@ -8,7 +9,7 @@ const SHORTEST = 1;
 const LONGEST_NAME = 40;
 
 /** Name a new wallpaper, then trim the video or give the picture some movement. */
-export function Edit({ view, wallpaper, setText, isBusy, save }: { view: View; wallpaper: Wallpaper; setText: string; isBusy: boolean; save: (w: Wallpaper, thenSet: boolean) => void }) {
+export function Edit({ view, wallpaper, setText, isBusy, save, onError }: { view: View; wallpaper: Wallpaper; setText: string; isBusy: boolean; save: (w: Wallpaper, thenSet: boolean) => void; onError: (message: string) => void }) {
   const [draft, setDraft] = useState(wallpaper);
   const isVideo = draft.kind === 'video';
   return (
@@ -23,6 +24,7 @@ export function Edit({ view, wallpaper, setText, isBusy, save }: { view: View; w
             <div className="row" role="group" aria-label="Movement">{MOVEMENTS.map(([movement, name]) => <button key={movement} className={'word big' + (draft.movement === movement ? ' on under' : '')} aria-pressed={draft.movement === movement} onClick={() => setDraft({ ...draft, movement })}>{name}</button>)}</div>
           </>
         )}
+        {view.system === 'android' && isVideo && <AndroidAudio settings={view.library.settings} onError={onError} />}
         <div className="row last"><button className="soft" disabled={isBusy} onClick={() => save(draft, false)}>Just save it</button><button className="main" disabled={isBusy} onClick={() => save(draft, true)}>{setText}</button></div>
       </div>
     </section>
@@ -31,8 +33,12 @@ export function Edit({ view, wallpaper, setText, isBusy, save }: { view: View; w
 
 function Preview({ view, draft }: { view: View; draft: Wallpaper }) {
   const video = useRef<HTMLVideoElement>(null);
+  const audioEnabled = view.system === 'android' && view.library.settings.sound;
+  useEffect(() => {
+    if (video.current) video.current.volume = audioEnabled ? view.library.settings.volume : 0;
+  }, [audioEnabled, view.library.settings.volume]);
   const loop = () => { const v = video.current; if (v && draft.end > draft.start && (v.currentTime >= draft.end - 0.04 || v.currentTime < draft.start - 0.3)) v.currentTime = draft.start; };
-  return <video ref={video} className="cover-all" src={link(view, draft.file)} autoPlay loop muted playsInline onTimeUpdate={loop} />;
+  return <video ref={video} className="cover-all" src={link(view, draft.file)} autoPlay loop muted={!audioEnabled} playsInline onTimeUpdate={loop} />;
 }
 
 function Trim({ url, start, end, change }: { url: string; start: number; end: number; change: (start: number, end: number) => void }) {

@@ -8,7 +8,10 @@
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "app": "tauri dev",
-    "package": "tauri build"
+    "package": "tauri build",
+    "tauri": "tauri",
+    "android": "tauri android dev",
+    "android:build": "tauri android build"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

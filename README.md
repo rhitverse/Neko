@@ -2,7 +2,7 @@
 
 Free, open source live wallpapers. Use your own videos and pictures, or find free ones inside the app.
 
-- Plays on the Mac today. Windows and Linux players are not written yet, so the app opens there but shows no wallpaper.
+- Plays on Mac and Android. The Android app can set still and video wallpapers using Android's wallpaper preview.
 - Remembers what each display shows, and opens quietly when you log in.
 - Rests when a window covers the wallpaper or the battery is low.
 - Your files stay on your computer. Only the words you search for are sent, to NASA, Wikimedia Commons or Openverse.
@@ -37,6 +37,23 @@ NEKO_HOME=/tmp/neko-trial npm run app
 ```
 
 `NEKO_HOME` keeps a trial copy in its own folder and leaves your login items and system wallpaper alone. The variable name is retained for compatibility with existing development workflows.
+
+## Build it for Android
+
+You need Android Studio with the Android SDK, NDK, and a connected device or emulator. Set `ANDROID_HOME` to your SDK folder, then initialize the Android project once:
+
+```sh
+npx tauri android init
+npm run android
+```
+
+To build a release APK or Android App Bundle, run:
+
+```sh
+npm run android:build
+```
+
+Choose a wallpaper in Neko and tap **Set on your phone**. Android opens its wallpaper preview, where you confirm the home-screen wallpaper.
 
 ## Check it
 

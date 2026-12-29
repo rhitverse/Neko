@@ -1,5 +1,6 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import { Icon } from './Icon';
+import { neko, type View } from './neko';
 
 const ENDINGS = ['mp4', 'mov', 'm4v', 'jpg', 'jpeg', 'png', 'webp'];
 
@@ -7,17 +8,28 @@ function Screens() {
   return <div className="screens" aria-hidden="true"><i style={{ width: 178, height: 114 }} /><i style={{ width: 228, height: 130 }}><Icon name="down" size={44} /></i><i style={{ width: 82, height: 142 }} /></div>;
 }
 
-export function Add({ bringIn, isBusy }: { bringIn: (paths: string[]) => void; isBusy: boolean }) {
+export function Add({ bringIn, isBusy, system, onError }: { bringIn: (paths: string[]) => Promise<void>; isBusy: boolean; system: View['system']; onError: (message: string) => void }) {
   const pick = async (directory: boolean) => {
-    const picked = await open(directory ? { directory: true } : { multiple: true, filters: [{ name: 'Videos and pictures', extensions: ENDINGS }] });
-    if (picked) bringIn([picked].flat());
+    try {
+      if (system === 'android') {
+        if (directory) return;
+        const paths = await neko.pickAndroidFiles();
+        if (paths.length) await bringIn(paths);
+        return;
+      }
+      const picked = await open(directory ? { directory: true } : { multiple: true, filters: [{ name: 'Videos and pictures', extensions: ENDINGS }] });
+      if (picked) await bringIn([picked].flat());
+    } catch (problem) {
+      console.error(problem);
+      onError(problem instanceof Error ? problem.message : 'Neko could not read that selection.');
+    }
   };
   return (
     <div className="add">
       <Screens />
       <h1>Drop it anywhere</h1>
       <p>A video or a picture. It stays on this computer and is never uploaded.</p>
-      <div className="row"><button className="main" disabled={isBusy} onClick={() => pick(false)}>{isBusy ? 'Adding' : 'Choose files'}</button><button className="soft" disabled={isBusy} onClick={() => pick(true)}>Choose a folder</button></div>
+      <div className="row"><button className="main" disabled={isBusy} onClick={() => pick(false)}>{isBusy ? 'Adding' : 'Choose files'}</button>{system !== 'android' && <button className="soft" disabled={isBusy} onClick={() => pick(true)}>Choose a folder</button>}</div>
     </div>
   );
 }

@@ -113,6 +113,21 @@ fn nasa(words: &str) -> Result<Vec<Found>, String> {
     }).collect())
 }
 
+fn pick_video<'a>(sizes: &'a [&'a str]) -> Result<&'a str, String> {
+    ["~large.mp4", "~medium.mp4", "~orig.mp4", "~small.mp4", "~mobile.mp4"].iter()
+        .find_map(|size| sizes.iter().copied().find(|url| url.ends_with(size)))
+        .ok_or("No video to play".into())
+}
+
+fn video_url(found: &Found) -> Result<String, String> {
+    if !is_known(&found.file) { return Err("Unknown place".into()) }
+    let sizes = ask(&found.file, &[])?;
+    let all: Vec<&str> = sizes.as_array().into_iter().flatten().map(text).collect();
+    let url = secure(pick_video(&all)?);
+    if !is_known(&url) { return Err("Unknown place".into()) }
+    Ok(url)
+}
+
 fn is_known(url: &str) -> bool {
     let Some(host) = url.strip_prefix("https://").and_then(|rest| rest.split('/').next()) else { return false };
     HOSTS.iter().any(|known| host == *known || host.ends_with(&format!(".{known}")))
@@ -122,28 +137,30 @@ fn is_known(url: &str) -> bool {
 pub fn search(words: String, kind: Kind) -> Result<Vec<Found>, String> {
     let words = words.trim();
     if kind == Kind::Video { return nasa(words) }
-    commons(words).or_else(|busy| { eprintln!("Commons did not answer: {busy}"); openverse(words) })
+    match commons(words) {
+        Ok(results) if !results.is_empty() => Ok(results),
+        Ok(_) => openverse(words),
+        Err(busy) => { eprintln!("Commons did not answer: {busy}"); openverse(words) }
+    }
 }
 
 /// NASA lists several sizes of each video. Picks one that is sharp without being enormous.
 #[tauri::command(async)]
 pub fn video_of(found: Found) -> Result<String, String> {
-    if !is_known(&found.file) { return Err("Unknown place".into()) }
-    let sizes = ask(&found.file, &[])?;
-    let all: Vec<&str> = sizes.as_array().into_iter().flatten().map(text).collect();
-    ["~large.mp4", "~medium.mp4", "~orig.mp4", "~small.mp4", "~mobile.mp4"].iter().find_map(|size| all.iter().find(|url| url.ends_with(size))).map(|url| secure(url)).ok_or("No video to play".into())
+    video_url(&found)
 }
 
 /// Downloads one wallpaper, telling the window how far along it is.
 #[tauri::command(async)]
 pub fn fetch(app: AppHandle, neko: State<Neko>, found: Found) -> Result<Wallpaper, String> {
-    if !is_known(&found.file) { return Err("Unknown place".into()) }
-    let ending = if found.kind == Kind::Video { "mp4" } else if found.file.to_lowercase().ends_with(".png") { "png" } else { "jpg" };
+    let source = if found.kind == Kind::Video { video_url(&found)? } else { found.file.clone() };
+    if !is_known(&source) { return Err("Unknown place".into()) }
+    let ending = if found.kind == Kind::Video { "mp4" } else if source.to_lowercase().ends_with(".png") { "png" } else { "jpg" };
     // Worked out again here, because it becomes a file name.
     let id = id("saved", &found.id);
     let file = format!("{id}.{ending}");
     let path = neko.store.file(&file);
-    let saved = download(&found.file, &path, |part| { let _ = app.emit("fetching", part); });
+    let saved = download(&source, &path, |part| { let _ = app.emit("fetching", part); });
     if let Err(problem) = saved.and_then(|()| if found.kind == Kind::Video && !player::can_play(&path) { Err("This video can't be played here".into()) } else { Ok(()) }) {
         let _ = fs::remove_file(&path);
         return Err(problem);
@@ -188,6 +205,18 @@ mod tests {
         assert!(!is_known("https://wikimedia.org.example.com/a.jpg"));
         assert!(!is_known("https://notwikimedia.org/a.jpg"));
         assert!(!is_known("http://upload.wikimedia.org/a.jpg"));
+    }
+
+    #[test]
+    fn nasa_video_manifest_prefers_large_mp4_and_rejects_missing_video() {
+        let sizes = [
+            "https://images-assets.nasa.gov/video/1/video~small.mp4",
+            "https://images-assets.nasa.gov/video/1/video~large.mp4",
+        ];
+        let selected = pick_video(&sizes).unwrap();
+        assert_eq!(selected, "https://images-assets.nasa.gov/video/1/video~large.mp4");
+        assert!(is_known(selected));
+        assert_eq!(pick_video(&["https://images-assets.nasa.gov/video/1/poster.jpg"]), Err("No video to play".into()));
     }
 
     #[test]

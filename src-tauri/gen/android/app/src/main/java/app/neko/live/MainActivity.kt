@@ -1,0 +1,13 @@
+package app.neko.live
+
+import android.os.Bundle
+import android.webkit.WebView
+import androidx.activity.enableEdgeToEdge
+
+class MainActivity : TauriActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+    enableEdgeToEdge()
+    super.onCreate(savedInstanceState)
+  }
+}
