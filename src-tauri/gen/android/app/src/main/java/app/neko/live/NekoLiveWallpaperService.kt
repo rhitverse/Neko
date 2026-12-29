@@ -23,6 +23,7 @@ class NekoLiveWallpaperService : WallpaperService() {
     private var visible = false
     private var loopStart = 0
     private var loopEnd = 0
+    private var reportedProblemFor: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private val loopSegment = object : Runnable {
       override fun run() {
@@ -73,6 +74,7 @@ class NekoLiveWallpaperService : WallpaperService() {
       releaseWallpaper()
       val file = preferences.getString("file", null)?.let(::File) ?: return
       if (!file.isFile) return
+      reportedProblemFor = null
       if (preferences.getString("kind", "picture") == "video") playVideo(file) else loadPicture(file)
     }
 
@@ -100,9 +102,16 @@ class NekoLiveWallpaperService : WallpaperService() {
           it.seekTo(loopStart)
           if (visible) it.start()
         }
+        next.setOnErrorListener { _, what, extra ->
+          Log.e("NekoWallpaper", "Couldn't play the selected video wallpaper. ($what/$extra)")
+          reportProblem(file)
+          releaseWallpaper()
+          true
+        }
         next.prepareAsync()
       } catch (problem: Exception) {
         Log.e("NekoWallpaper", "Couldn't play the selected video wallpaper.", problem)
+        reportProblem(file)
         releaseWallpaper()
       }
     }
@@ -119,6 +128,7 @@ class NekoLiveWallpaperService : WallpaperService() {
       bitmap = BitmapFactory.decodeFile(file.absolutePath)
       if (bitmap == null) {
         Log.e("NekoWallpaper", "Couldn't decode the selected picture wallpaper: ${file.name}")
+        reportProblem(file)
         return
       }
       prepared = true
@@ -141,6 +151,7 @@ class NekoLiveWallpaperService : WallpaperService() {
         }
       } catch (problem: Exception) {
         Log.e("NekoWallpaper", "Couldn't draw the picture wallpaper.", problem)
+        reportProblem(File(preferences.getString("file", "Your wallpaper") ?: "Your wallpaper"))
       } finally {
         if (canvas != null) holder.unlockCanvasAndPost(canvas)
       }
@@ -156,6 +167,13 @@ class NekoLiveWallpaperService : WallpaperService() {
       player = null
       bitmap?.recycle()
       bitmap = null
+    }
+
+    private fun reportProblem(file: File) {
+      if (reportedProblemFor == file.absolutePath) return
+      reportedProblemFor = file.absolutePath
+      val name = preferences.getString("name", file.name) ?: file.name
+      NekoNotifications.post(applicationContext, "wallpaperProblem", name)
     }
   }
 }

@@ -49,6 +49,18 @@ pub enum OnBattery { #[default] PauseWhenLow, Pause, KeepPlaying }
 #[serde(rename_all = "camelCase")]
 pub enum WhenCovered { #[default] PauseThatDisplay, PauseAll, KeepPlaying }
 
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum Appearance { #[default] System, Light, Dark, Sakura, Ocean, Forest }
+
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Notifications {
+    pub download_done: bool,
+    pub wallpaper_applied: bool,
+    pub wallpaper_problem: bool,
+}
+
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -60,13 +72,15 @@ pub struct Settings {
     pub volume: f32,
     pub speed: f32,
     pub fade_seconds: f64,
+    pub appearance: Appearance,
+    pub notifications: Notifications,
     /// Also use a still as the normal system wallpaper, so the right picture is there before Neko starts.
     pub set_system_picture: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { open_at_login: true, on_battery: OnBattery::default(), when_covered: WhenCovered::default(), sound: false, volume: 0.5, speed: 1.0, fade_seconds: 1.2, set_system_picture: true }
+        Self { open_at_login: true, on_battery: OnBattery::default(), when_covered: WhenCovered::default(), sound: false, volume: 0.5, speed: 1.0, fade_seconds: 1.2, appearance: Appearance::default(), notifications: Notifications::default(), set_system_picture: true }
     }
 }
 
@@ -202,6 +216,9 @@ mod tests {
     fn a_library_from_an_older_version_still_opens() {
         let store = store("older");
         fs::write(store.home.join("library.json"), r#"{"showing":{"left":"a"}}"#).unwrap();
-        assert_eq!(store.load().showing["left"], "a");
+        let next = store.load();
+        assert_eq!(next.showing["left"], "a");
+        assert_eq!(next.settings.appearance, Appearance::System);
+        assert_eq!(next.settings.notifications, Notifications::default());
     }
 }

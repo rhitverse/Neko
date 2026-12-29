@@ -9,6 +9,7 @@ function Screens() {
 }
 
 export function Add({ bringIn, isBusy, system, onError }: { bringIn: (paths: string[]) => Promise<void>; isBusy: boolean; system: View['system']; onError: (message: string) => void }) {
+  const isAndroid = system === 'android';
   const pick = async (directory: boolean) => {
     try {
       if (system === 'android') {
@@ -25,11 +26,11 @@ export function Add({ bringIn, isBusy, system, onError }: { bringIn: (paths: str
     }
   };
   return (
-    <div className="add">
+    <div className="add" aria-busy={isBusy}>
       <Screens />
-      <h1>Drop it anywhere</h1>
-      <p>A video or a picture. It stays on this computer and is never uploaded.</p>
-      <div className="row"><button className="main" disabled={isBusy} onClick={() => pick(false)}>{isBusy ? 'Adding' : 'Choose files'}</button>{system !== 'android' && <button className="soft" disabled={isBusy} onClick={() => pick(true)}>Choose a folder</button>}</div>
+      <h1>{isAndroid ? 'Add a wallpaper' : 'Drop it anywhere'}</h1>
+      <p>{isAndroid ? 'Choose videos or pictures from your phone. They stay on your phone and are never uploaded.' : 'A video or a picture. It stays on this computer and is never uploaded.'}</p>
+      <div className="row"><button className="main" disabled={isBusy} onClick={() => pick(false)}>{isBusy ? (isAndroid ? 'Importing…' : 'Adding') : 'Choose files'}</button>{!isAndroid && <button className="soft" disabled={isBusy} onClick={() => pick(true)}>Choose a folder</button>}</div>
     </div>
   );
 }
