@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Actions } from './App';
+import { AndroidAudio } from './AndroidAudio';
 import { Icon } from './Icon';
 import { about, link, type View, type Wallpaper } from './neko';
 import { Moving } from './Moving';
@@ -21,15 +22,16 @@ function makeRoom(place: number, pos: number, count: number) {
 }
 
 /** Your wallpapers in a row you can drag, scroll or step through, with a smaller shelf below. */
-export function Home({ view, current, isActive, choose, actions }: { view: View; current: Wallpaper; isActive: boolean; choose: (w: Wallpaper) => void; actions: Actions }) {
+export function Home({ view, current, isActive, choose, actions, onError }: { view: View; current: Wallpaper; isActive: boolean; choose: (w: Wallpaper) => void; actions: Actions; onError: (message: string) => void }) {
   const list = view.library.wallpapers;
   const target = Math.max(0, list.findIndex((w) => w.id === current.id));
   const [near, setNear] = useState(target);
   const [width, setWidth] = useState(innerWidth);
+  const shelfStep = width <= 700 ? 108 : SHELF_STEP;
   const stage = useRef<HTMLDivElement>(null);
   const move = useRef({ pos: target, speed: 0, target, frame: 0, last: 0, drag: null as null | { x: number; from: number; step: number; moved: number; lastX: number; lastT: number; speed: number } });
   const loops = list.length >= ENOUGH_TO_LOOP;
-  const fits = list.length * SHELF_STEP <= width + 2 * SHELF_STEP;
+  const fits = list.length * shelfStep <= width + 2 * shelfStep;
 
   const offset = (place: number, pos: number) => {
     const n = list.length;
@@ -47,7 +49,7 @@ export function Home({ view, current, isActive, choose, actions }: { view: View;
     stage.current?.querySelectorAll<HTMLElement>('[data-small]').forEach((el) => {
       const place = Number(el.dataset.small), d = offset(place, pos), close = Math.exp(-d * d * 1.3);
       // A short shelf stays centred; a long one travels.
-      const x = fits ? (place - (list.length - 1) / 2) * SHELF_STEP + makeRoom(place, pos, list.length) : d * SHELF_STEP + spread(d);
+      const x = fits ? (place - (list.length - 1) / 2) * shelfStep + makeRoom(place, pos, list.length) : d * shelfStep + spread(d);
       el.style.transform = `translate3d(${width / 2 - 84 + x}px,0,0)`;
       (el.firstElementChild as HTMLElement).style.transform = `scale(${0.76 + 0.24 * close})`;
     });
@@ -142,7 +144,7 @@ export function Home({ view, current, isActive, choose, actions }: { view: View;
     e.preventDefault();
   };
 
-  const reach = Math.ceil(width / SHELF_STEP / 2) + 2;
+  const reach = Math.ceil(width / shelfStep / 2) + 2;
   const within = (far: number) => list.map((w, place) => ({ w, place })).filter(({ place }) => Math.abs(offset(place, near)) <= far);
 
   return (
@@ -157,6 +159,7 @@ export function Home({ view, current, isActive, choose, actions }: { view: View;
       <div className="title">
         <h1 key={current.id} aria-label={current.name}>{[...current.name].map((letter, n) => <span key={n} aria-hidden="true" style={{ animationDelay: `${Math.round(300 * (1 - Math.exp(-n / 8)))}ms` }}>{letter}</span>)}</h1>
         <p>{about(current)}</p>
+        {view.system === 'android' && current.kind === 'video' && <AndroidAudio settings={view.library.settings} onError={onError} />}
         <div className="row">
           <button className="soft" onClick={() => actions.open(current)}>Look closer</button>
           <button className={'main' + (actions.isOn(current) ? ' on' : '')} onClick={() => actions.set(current)}>{actions.label(current)}</button>

@@ -2102,6 +2102,7 @@ dependencies = [
 name = "neko"
 version = "0.1.1"
 dependencies = [
+ "base64 0.22.1",
  "block2",
  "objc2",
  "objc2-app-kit",

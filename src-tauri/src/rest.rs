@@ -46,6 +46,7 @@ pub fn reason(playing: bool, settings: &Settings, power: Power, covered: bool, a
     saving.then_some(Reason::Battery)
 }
 
+#[cfg(not(target_os = "android"))]
 pub fn read_power() -> Power {
     use starship_battery::{Manager, State, units::ratio::percent};
     let battery = Manager::new().ok().and_then(|m| m.batteries().ok()?.next()?.ok());

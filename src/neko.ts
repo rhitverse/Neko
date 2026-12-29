@@ -37,7 +37,7 @@ export type View = {
   displays: Display[];
   resting: Record<string, 'you' | 'covered' | 'battery'>;
   folder: string;
-  system: 'macos' | 'windows' | 'linux';
+  system: 'macos' | 'windows' | 'linux' | 'android';
 };
 
 export type Found = { id: string; name: string; kind: 'video' | 'picture'; credit: string; preview: string; file: string };
@@ -54,8 +54,21 @@ export const neko = {
   videoOf: (found: Found) => invoke<string>('video_of', { found }),
   fetch: (found: Found) => invoke<Wallpaper>('fetch', { found }),
   setSound: (sound: boolean, volume: number, isFinal: boolean) => invoke('set_sound', { sound, volume, isFinal }),
+  applyAndroidWallpaper: (wallpaper: { file: string; kind: Wallpaper['kind']; start: number; end: number; sound: boolean; volume: number }) => invoke('apply_android_wallpaper', wallpaper),
+  pickAndroidFiles: () => invoke<string[]>('pick_android_files'),
+  bringInAndroidFiles: (paths: string[]) => invoke<{ wallpapers: Wallpaper[]; refused: string[] }>('bring_in_android_files', { paths }),
   bringIn: (paths: string[]) => invoke<{ wallpapers: Wallpaper[]; refused: string[] }>('bring_in', { paths }),
-  saveStill: async (id: string, picture: Blob) => invoke<string>('save_still', new Uint8Array(await picture.arrayBuffer()), { headers: { wallpaper: id } }),
+  saveStill: async (id: string, picture: Blob, system: View['system']) => {
+    const bytes = new Uint8Array(await picture.arrayBuffer());
+    if (system === 'android') {
+      let binary = '';
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      return invoke<string>('save_still_android', { id, picture: btoa(binary) });
+    }
+    return invoke<string>('save_still', bytes, { headers: { wallpaper: id } });
+  },
 };
 
 export function useNeko() {

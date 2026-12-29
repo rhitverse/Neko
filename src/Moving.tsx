@@ -6,11 +6,15 @@ export function Moving({ view, wallpaper, isPlaying }: { view: View; wallpaper: 
   const isVisible = useVisible() && isPlaying;
   const video = useRef<HTMLVideoElement>(null);
   const { start, end } = wallpaper;
+  const audioEnabled = view.system === 'android' && view.library.settings.sound;
+  useEffect(() => {
+    if (video.current) video.current.volume = audioEnabled ? view.library.settings.volume : 0;
+  }, [audioEnabled, view.library.settings.volume]);
   const loop = () => { const v = video.current; if (v && end > start && (v.currentTime >= end - 0.04 || v.currentTime < start - 0.3)) v.currentTime = start; };
   return (
     <>
       <img className={'cover-all' + (wallpaper.movement === 'drift' && isVisible ? ' drift' : '')} src={link(view, wallpaper.still)} alt="" draggable={false} />
-      {wallpaper.kind === 'video' && isVisible && <video ref={video} className="cover-all" src={link(view, wallpaper.file)} autoPlay loop muted playsInline onLoadedMetadata={(e) => { e.currentTarget.currentTime = start; }} onTimeUpdate={loop} />}
+      {wallpaper.kind === 'video' && isVisible && <video ref={video} className="cover-all" src={link(view, wallpaper.file)} autoPlay loop muted={!audioEnabled} playsInline onLoadedMetadata={(e) => { e.currentTarget.currentTime = start; }} onTimeUpdate={loop} />}
       {wallpaper.kind === 'picture' && isVisible && <Weather movement={wallpaper.movement} />}
     </>
   );

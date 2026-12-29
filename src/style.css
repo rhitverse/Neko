@@ -162,4 +162,72 @@ nav .word.on::after { transform: none; }
   .word:hover { color: #fff; } .main:not(.on):not(:disabled):hover { background: rgba(255, 255, 255, .88); } .soft:hover, .round:hover, .arrow:hover, .display:hover, .main.on:hover { background-color: rgba(255, 255, 255, .18); } .either .on:hover { color: var(--ink); } .save:not(:disabled):hover { background: #fff; color: var(--ink); } .pill:hover { background: rgba(255, 255, 255, .32); }
   .tile:hover img { transform: scale(1.06); } .first button:hover { flex-grow: 2; } .value:hover { border-color: #fff; }
 }
+@media (max-width: 700px), (pointer: coarse) and (max-height: 700px) {
+  .app.android header { height: calc(58px + env(safe-area-inset-top)); }
+  .app.android .tools { top: calc(env(safe-area-inset-top) + 5px); right: 12px; }
+  .app.android nav { position: fixed; z-index: 20; left: 10px; right: 10px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); height: 58px; transform: none; justify-content: space-around; border: 1px solid rgba(255, 255, 255, .2); border-radius: 20px; background: rgba(13, 17, 23, .82); backdrop-filter: blur(24px); }
+  .app.android nav .word { flex: 1; height: 56px; padding: 0 4px; font-size: 12px; }
+  .app.android nav .word::after { left: 30%; right: 30%; bottom: 7px; }
+  .app.android .leave { top: calc(env(safe-area-inset-top) + 5px); left: 10px; }
+  .app.android.macos .leave { left: 10px; }
+  .app.android .dock { display: none; }
+  .app.android .slice { left: 14px; width: calc(100% - 28px); top: calc(62px + env(safe-area-inset-top)); bottom: calc(242px + env(safe-area-inset-bottom)); border-radius: 22px; }
+  .app.android .title { bottom: calc(166px + env(safe-area-inset-bottom)); padding: 0 12px; }
+  .app.android .title h1 { max-width: 92vw; font-size: clamp(36px, 10vw, 52px); }
+  .app.android .title p { margin: 3px 0 10px; font-size: 13px; }
+  .app.android .title .row { gap: 5px; flex-wrap: wrap; }
+  .app.android .title .soft, .app.android .title .main { height: 40px; padding: 0 13px; font-size: 13px; }
+  .app.android .arrow { display: none; }
+  .app.android .shelf { bottom: calc(72px + env(safe-area-inset-bottom)); height: 86px; }
+  .app.android .book { width: 96px; }
+  .app.android .cover { height: 60px; border-radius: 10px; }
+  .app.android .book span { margin: 4px 3px 0; font-size: 11px; }
+  .app.android .scroll { inset: 0 0 calc(74px + env(safe-area-inset-bottom)); padding: calc(68px + env(safe-area-inset-top)) 14px 18px; }
+  .app.android .top { margin-bottom: 12px; }
+  .app.android .top h1 { font-size: 48px; }
+  .app.android .top .main { position: static; height: 42px; margin: 10px auto 6px; }
+  .app.android .top .row { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .app.android .top .row .word { flex: none; height: 44px; padding: 0 10px; font-size: 12px; }
+  .app.android .wall { gap: 8px; }
+  .app.android .wall::after { display: none; }
+  .app.android .tile { flex: 1 1 calc(50% - 4px); max-width: calc(50% - 4px); height: auto; aspect-ratio: 1.15; border-radius: 14px; }
+  .app.android .tile span { left: 12px; right: 10px; bottom: 10px; }
+  .app.android .tile b { font-size: 14px; }
+  .app.android .tile i { font-size: 11px; }
+  .app.android .ask input { height: 56px; font-size: 25px; }
+  .app.android .ask .row { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; }
+  .app.android .ask .word { flex: none; height: 44px; padding: 0 10px; font-size: 12px; }
+  .app.android .ask p { margin-top: 8px; font-size: 12px; text-align: center; }
+  .app.android .either { flex: none; margin-right: 4px; }
+  .app.android .either .word { padding: 0 12px; }
+  .app.android .settings { inset: 0 0 calc(74px + env(safe-area-inset-bottom)); display: block; overflow-y: auto; padding: calc(84px + env(safe-area-inset-top)) 20px 20px; font-size: 25px; line-height: 1.42; }
+  .app.android .android-audio { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 15px; }
+  .app.android .android-audio .word { flex: none; }
+  .app.android .android-audio input { flex: 1; min-width: 90px; accent-color: white; }
+  .app.android .title .android-audio { width: min(300px, 100%); pointer-events: auto; }
+  .app.android .foot .android-audio { width: min(320px, 100%); }
+  .app.android .settings p { margin-bottom: 24px; }
+  .app.android .settings small { font-size: 13px; }
+  .app.android .welcome { inset: 0 0 calc(74px + env(safe-area-inset-bottom)); padding: calc(70px + env(safe-area-inset-top)) 14px 12px; }
+  .app.android .welcome h1 { font-size: clamp(34px, 9vw, 48px); }
+  .app.android .welcome p { margin: 8px 0 14px; font-size: 13px; }
+  .app.android .first { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: min(390px, 48vh); margin-bottom: 12px; }
+  .app.android .first button { border-radius: 14px; }
+  .app.android .first b { left: 9px; bottom: 9px; font-size: 13px; }
+  .app.android .welcome .row { width: 100%; flex-direction: column; gap: 8px; }
+  .app.android .welcome .soft { height: 42px; padding: 0 14px; font-size: 13px; }
+  .app.android .add { inset: 0 0 calc(74px + env(safe-area-inset-bottom)); padding: 0 18px; }
+  .app.android .add .screens { display: none; }
+  .app.android .add h1 { margin-top: 0; font-size: clamp(40px, 10vw, 54px); }
+  .app.android .add p { font-size: 14px; }
+  .app.android .add .row { flex-wrap: wrap; }
+  .app.android .add .main, .app.android .add .soft { height: 44px; padding: 0 16px; font-size: 13px; }
+  .app.android .foot { left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .app.android .foot h1 { font-size: clamp(36px, 9vw, 54px); white-space: normal; text-align: center; }
+  .app.android .name { display: none; }
+  .app.android .foot p { margin: 6px 0 14px; font-size: 12px; text-align: center; }
+  .app.android .foot .row { gap: 8px; flex-wrap: wrap; }
+  .app.android .foot .main, .app.android .foot .soft { height: 42px; padding: 0 14px; font-size: 13px; }
+  .app.android .toast { left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); translate: none; justify-content: center; white-space: normal; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; } }

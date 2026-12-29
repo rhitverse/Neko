@@ -12,12 +12,12 @@ export async function store(view: View, wallpaper: Wallpaper) {
     const video = await openVideo(url);
     if (next.end <= next.start) Object.assign(next, await withoutBlackEnds(video));
     await findGoodFrame(video, next.start, next.end);
-    next.still = await neko.saveStill(next.id, await snap(video, STILL_WIDTH));
-    next.thumb = await neko.saveStill(next.id, await snap(video, THUMB_WIDTH));
+    next.still = await neko.saveStill(next.id, await snap(video, STILL_WIDTH), view.system);
+    next.thumb = await neko.saveStill(next.id, await snap(video, THUMB_WIDTH), view.system);
     video.removeAttribute('src');
     video.load();
   } else {
-    next.thumb = await neko.saveStill(next.id, await snap(await openPicture(url), THUMB_WIDTH));
+    next.thumb = await neko.saveStill(next.id, await snap(await openPicture(url), THUMB_WIDTH), view.system);
   }
   await neko.keep(next);
   return next;

@@ -12,6 +12,13 @@ const COVERED: Choice<'whenCovered'> = [['pauseThatDisplay', 'rest that display'
 
 export function SettingsPage({ view }: { view: View }) {
   const { settings } = view.library;
+  if (view.system === 'android') {
+    return <div className="settings">
+      <p>Choose a wallpaper, then tap Set on your phone. Android will open its wallpaper preview so you can apply it.</p>
+      <p>Videos use Android Live Wallpaper and keep playing while your phone is awake.</p>
+      <small>Use Android’s wallpaper settings to change or remove it later.</small>
+    </div>;
+  }
   const word = <K extends keyof Settings>(key: K, choices: Choice<K>) => {
     const place = Math.max(0, choices.findIndex(([value]) => value === settings[key]));
     const next = choices[(place + 1) % choices.length][0];
