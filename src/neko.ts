@@ -27,6 +27,8 @@ export type Settings = {
   volume: number;
   speed: number;
   fadeSeconds: number;
+  appearance: 'system' | 'light' | 'dark' | 'sakura' | 'ocean' | 'forest';
+  notifications: { downloadDone: boolean; wallpaperApplied: boolean; wallpaperProblem: boolean };
   setSystemPicture: boolean;
 };
 
@@ -37,6 +39,7 @@ export type View = {
   displays: Display[];
   resting: Record<string, 'you' | 'covered' | 'battery'>;
   folder: string;
+  version: string;
   system: 'macos' | 'windows' | 'linux' | 'android';
 };
 
@@ -49,12 +52,16 @@ export const neko = {
   like: (id: string, liked: boolean) => invoke('like', { id, liked }),
   keep: (wallpaper: Wallpaper) => invoke('keep', { wallpaper }),
   remove: (id: string) => invoke('remove', { id }),
-  setSettings: (settings: Settings) => invoke('set_settings', { settings }),
+  setSettings: (settings: Settings) => invoke<boolean>('set_settings', { settings }),
   search: (words: string, kind: Found['kind']) => invoke<Found[]>('search', { words, kind }),
   videoOf: (found: Found) => invoke<string>('video_of', { found }),
   fetch: (found: Found) => invoke<Wallpaper>('fetch', { found }),
+  notificationStatus: () => invoke<boolean>('android_notification_status'),
+  openNotificationSettings: () => invoke('open_android_notification_settings'),
+  openDeveloperRepository: () => invoke('open_developer_repository'),
+  notifyAndroid: (event: 'downloadDone' | 'wallpaperProblem', name: string) => invoke<boolean>('notify_android', { event, name }),
   setSound: (sound: boolean, volume: number, isFinal: boolean) => invoke('set_sound', { sound, volume, isFinal }),
-  applyAndroidWallpaper: (wallpaper: { file: string; kind: Wallpaper['kind']; start: number; end: number; sound: boolean; volume: number }) => invoke('apply_android_wallpaper', wallpaper),
+  applyAndroidWallpaper: (wallpaper: { file: string; name: string; kind: Wallpaper['kind']; start: number; end: number; sound: boolean; volume: number }) => invoke<boolean>('apply_android_wallpaper', wallpaper),
   pickAndroidFiles: () => invoke<string[]>('pick_android_files'),
   bringInAndroidFiles: (paths: string[]) => invoke<{ wallpapers: Wallpaper[]; refused: string[] }>('bring_in_android_files', { paths }),
   bringIn: (paths: string[]) => invoke<{ wallpapers: Wallpaper[]; refused: string[] }>('bring_in', { paths }),

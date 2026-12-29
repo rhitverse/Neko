@@ -32,8 +32,15 @@ export function App() {
   const [over, setOver] = useState<string>();
   const [toast, setToast] = useState<Toast>();
   const [isBusy, setBusy] = useState(false);
+  const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
 
   useEffect(() => { if (!view) return; if (!view.library.welcomed) setTab('welcome'); repairPictures(view); }, [view === undefined]);
+  useEffect(() => {
+    const preference = matchMedia('(prefers-color-scheme: dark)');
+    const update = () => setSystemDark(preference.matches);
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(undefined), toast.undo ? 6000 : 3200);
@@ -47,7 +54,8 @@ export function App() {
     if (!view) return;
     try {
       if (view.system === 'android') {
-        await neko.applyAndroidWallpaper({ file: `${view.folder}/${wallpaper.file}`, kind: wallpaper.kind, start: wallpaper.start, end: wallpaper.end, sound: view.library.settings.sound, volume: view.library.settings.volume });
+        const applied = await neko.applyAndroidWallpaper({ file: `${view.folder}/${wallpaper.file}`, name: wallpaper.name, kind: wallpaper.kind, start: wallpaper.start, end: wallpaper.end, sound: view.library.settings.sound, volume: view.library.settings.volume });
+        if (!applied) return;
         await neko.put([], wallpaper.id);
         return;
       }
@@ -55,6 +63,7 @@ export function App() {
       await neko.put(displays, wallpaper.id);
     } catch (problem) {
       console.error(problem);
+      if (view.system === 'android') void neko.notifyAndroid('wallpaperProblem', wallpaper.name).catch(console.error);
       setToast({ text: `Neko could not set that wallpaper: ${problem instanceof Error ? problem.message : String(problem)}` });
     }
   }, [view]);
@@ -142,11 +151,14 @@ export function App() {
     if (saving) { setToast({ text: 'One at a time. The last one is still saving' }); return; }
     setSaving({ id: from.id, part: 0 });
     try {
+      const alreadySaved = wallpapers.some((w) => w.id === from.id);
       const saved = wallpapers.find((w) => w.id === from.id) ?? await store(view, await neko.fetch(from));
+      if (!alreadySaved && view.system === 'android') void neko.notifyAndroid('downloadDone', saved.name).catch(console.error);
       if (thenSet) await put(saved, ticked.map((d) => d.id));
       setToast({ text: `${saved.name} is ${thenSet ? 'on ' + where : 'in Yours'}` });
     } catch (problem) {
       console.error(problem);
+      if (view.system === 'android') void neko.notifyAndroid('wallpaperProblem', from.name).catch(console.error);
       setToast({ text: `Neko could not save that: ${problem instanceof Error ? problem.message : String(problem)}` });
     } finally {
       setSaving(undefined);
@@ -155,13 +167,15 @@ export function App() {
   const isCovered = !!detail || !!draft || !!found;
   const page = (name: Tab) => 'page' + (tab !== name ? ' off' : isCovered ? ' back' : '');
   const onError = (text: string) => setToast({ text });
+  const selectedAppearance = view.library.settings.appearance === 'system' ? (systemDark ? 'dark' : 'light') : view.library.settings.appearance;
+  const appearance = view.system === 'android' ? ` theme-${selectedAppearance}` : '';
 
   return (
-    <main className={`app ${view.system}`}>
-      <section className={page('home')} aria-label="Home" inert={tab !== 'home' || isCovered}>{shown && <Home view={view} current={shown} isActive={tab === 'home' && !isCovered} choose={(w) => setCurrent(w.id)} actions={actions} onError={onError} />}</section>
+    <main className={`app ${view.system}${appearance}`}>
+      <section className={page('home')} aria-label="Home" inert={tab !== 'home' || isCovered}>{shown && <Home view={view} current={shown} isActive={tab === 'home' && !isCovered} choose={(w) => setCurrent(w.id)} actions={actions} />}</section>
       <section className={page('explore')} aria-label="Explore" inert={tab !== 'explore' || isCovered}><Explore view={view} isActive={tab === 'explore'} saving={saving} open={setFound} save={saveFound} /></section>
       <section className={page('yours')} aria-label="Yours" inert={tab !== 'yours' || isCovered}><Yours view={view} actions={actions} add={() => go('add')} /></section>
-      <section className={page('settings')} aria-label="Settings" inert={tab !== 'settings' || isCovered}><SettingsPage view={view} /></section>
+      <section className={page('settings')} aria-label="Settings" inert={tab !== 'settings' || isCovered}>{tab === 'settings' && <SettingsPage view={view} onError={onError} />}</section>
       <section className={page('add')} aria-label="Add your own" inert={tab !== 'add' || isCovered}><Add bringIn={bringIn} isBusy={isBusy} system={view.system} onError={(text) => setToast({ text })} /></section>
       <section className={page('welcome')} aria-label="Welcome" inert={tab !== 'welcome' || isCovered}><Welcome view={view} add={() => go('add')} pick={(w) => { setCurrent(w.id); setTab('home'); put(w, view.displays.map((d) => d.id)); }} /></section>
       {detail && <Detail key={detail.id} view={view} wallpaper={detail} actions={actions} edit={() => { setOpen(undefined); setDraft(detail); }} remove={() => remove(detail)} onError={onError} />}

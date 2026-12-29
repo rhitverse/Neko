@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Actions } from './App';
-import { AndroidAudio } from './AndroidAudio';
 import { Icon } from './Icon';
 import { about, link, type View, type Wallpaper } from './neko';
 import { Moving } from './Moving';
@@ -22,7 +21,7 @@ function makeRoom(place: number, pos: number, count: number) {
 }
 
 /** Your wallpapers in a row you can drag, scroll or step through, with a smaller shelf below. */
-export function Home({ view, current, isActive, choose, actions, onError }: { view: View; current: Wallpaper; isActive: boolean; choose: (w: Wallpaper) => void; actions: Actions; onError: (message: string) => void }) {
+export function Home({ view, current, isActive, choose, actions }: { view: View; current: Wallpaper; isActive: boolean; choose: (w: Wallpaper) => void; actions: Actions }) {
   const list = view.library.wallpapers;
   const target = Math.max(0, list.findIndex((w) => w.id === current.id));
   const [near, setNear] = useState(target);
@@ -159,7 +158,6 @@ export function Home({ view, current, isActive, choose, actions, onError }: { vi
       <div className="title">
         <h1 key={current.id} aria-label={current.name}>{[...current.name].map((letter, n) => <span key={n} aria-hidden="true" style={{ animationDelay: `${Math.round(300 * (1 - Math.exp(-n / 8)))}ms` }}>{letter}</span>)}</h1>
         <p>{about(current)}</p>
-        {view.system === 'android' && current.kind === 'video' && <AndroidAudio settings={view.library.settings} onError={onError} />}
         <div className="row">
           <button className="soft" onClick={() => actions.open(current)}>Look closer</button>
           <button className={'main' + (actions.isOn(current) ? ' on' : '')} onClick={() => actions.set(current)}>{actions.label(current)}</button>

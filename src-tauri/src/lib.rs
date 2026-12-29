@@ -7,6 +7,8 @@ mod rest;
 mod tray;
 
 use library::{Library, Origin, Settings, Store, Wallpaper};
+#[cfg(target_os = "android")]
+use library::Notifications;
 use player::{Clip, Display};
 use rest::{Power, Reason};
 use serde::Serialize;
@@ -41,11 +43,11 @@ pub struct Neko {
 /// Everything the window needs to draw itself.
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
-struct View { library: Library, displays: Vec<Display>, resting: HashMap<String, Reason>, folder: PathBuf, system: &'static str }
+struct View { library: Library, displays: Vec<Display>, resting: HashMap<String, Reason>, folder: PathBuf, version: &'static str, system: &'static str }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct AndroidWallpaperRequest { file: String, kind: String, start: f64, end: f64, sound: bool, volume: f32 }
+struct AndroidWallpaperRequest { file: String, name: String, kind: String, start: f64, end: f64, sound: bool, volume: f32 }
 
 #[cfg(target_os = "android")]
 struct AndroidWallpaper(tauri::plugin::PluginHandle<tauri::Wry>);
@@ -67,12 +69,41 @@ struct AndroidPickerRequest { multiple: bool }
 #[derive(Deserialize)]
 struct AndroidPickerResult { files: Vec<String> }
 
+#[cfg(target_os = "android")]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AndroidNotificationSettings { download_done: bool, wallpaper_applied: bool, wallpaper_problem: bool }
+
+#[cfg(target_os = "android")]
+impl From<Notifications> for AndroidNotificationSettings {
+    fn from(settings: Notifications) -> Self {
+        Self { download_done: settings.download_done, wallpaper_applied: settings.wallpaper_applied, wallpaper_problem: settings.wallpaper_problem }
+    }
+}
+
+#[cfg(target_os = "android")]
+#[derive(Deserialize)]
+struct AndroidNotificationStatus { allowed: bool }
+
+#[cfg(target_os = "android")]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AndroidNotificationRequest { event: String, name: String }
+
+#[cfg(target_os = "android")]
+#[derive(Deserialize)]
+struct AndroidNotificationResult { sent: bool }
+
+#[cfg(target_os = "android")]
+#[derive(Deserialize)]
+struct AndroidApplyResult { applied: bool }
+
 impl Neko {
     fn library(&self) -> MutexGuard<'_, Library> { self.library.lock().unwrap() }
 
     fn view(&self) -> View {
         let library = self.library().clone();
-        View { library, displays: self.displays.lock().unwrap().clone(), resting: self.resting.lock().unwrap().clone(), folder: self.store.home.join("files"), system: std::env::consts::OS }
+        View { library, displays: self.displays.lock().unwrap().clone(), resting: self.resting.lock().unwrap().clone(), folder: self.store.home.join("files"), version: env!("CARGO_PKG_VERSION"), system: std::env::consts::OS }
     }
 
     fn clip(&self, wallpaper: &Wallpaper, settings: &Settings) -> Clip {
@@ -196,13 +227,13 @@ pub fn open_window(app: &AppHandle) {
 fn state(neko: State<Neko>) -> View { neko.view() }
 
 #[tauri::command]
-fn apply_android_wallpaper(app: AppHandle, file: String, kind: String, start: f64, end: f64, sound: bool, volume: f32) -> Result<(), String> {
-    let request = AndroidWallpaperRequest { file, kind, start, end, sound, volume };
+async fn apply_android_wallpaper(app: AppHandle, file: String, name: String, kind: String, start: f64, end: f64, sound: bool, volume: f32) -> Result<bool, String> {
+    let request = AndroidWallpaperRequest { file, name, kind, start, end, sound, volume };
     #[cfg(target_os = "android")]
     {
         return app.state::<AndroidWallpaper>().0
-            .run_mobile_plugin::<serde_json::Value>("apply", request)
-            .map(|_| ())
+            .run_mobile_plugin_async::<AndroidApplyResult>("apply", request).await
+            .map(|result| result.applied)
             .map_err(|problem| problem.to_string());
     }
     #[cfg(not(target_os = "android"))]
@@ -278,11 +309,85 @@ fn keep(app: AppHandle, wallpaper: Wallpaper) {
 }
 
 #[tauri::command]
-fn set_settings(app: AppHandle, settings: Settings) {
+fn set_settings(app: AppHandle, settings: Settings) -> Result<bool, String> {
     open_at_login(&app, settings.open_at_login);
+    #[cfg(target_os = "android")]
+    let notifications_allowed = app.state::<AndroidWallpaper>().0
+        .run_mobile_plugin::<AndroidNotificationStatus>("setNotificationSettings", AndroidNotificationSettings::from(settings.notifications))
+        .map(|status| status.allowed).map_err(|problem| problem.to_string())?;
+    #[cfg(not(target_os = "android"))]
+    let notifications_allowed = true;
     let gives_back = !settings.set_system_picture && app.state::<Neko>().library().settings.set_system_picture;
     if gives_back { put_back_system_pictures(&app); }
-    change(&app, |l| l.settings = settings)
+    change(&app, |l| l.settings = settings);
+    Ok(notifications_allowed)
+}
+
+#[tauri::command]
+fn android_notification_status(app: AppHandle) -> Result<bool, String> {
+    #[cfg(target_os = "android")]
+    {
+        return app.state::<AndroidWallpaper>().0
+            .run_mobile_plugin::<AndroidNotificationStatus>("notificationStatus", serde_json::Value::Null)
+            .map(|status| status.allowed).map_err(|problem| problem.to_string());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err("Android notifications are only available on Android.".into())
+    }
+}
+
+#[tauri::command]
+fn open_android_notification_settings(app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        return app.state::<AndroidWallpaper>().0
+            .run_mobile_plugin::<serde_json::Value>("openNotificationSettings", serde_json::Value::Null)
+            .map(|_| ()).map_err(|problem| problem.to_string());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err("Android notification settings are only available on Android.".into())
+    }
+}
+
+#[tauri::command]
+fn open_developer_repository(app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        return app
+            .state::<AndroidWallpaper>()
+            .0
+            .run_mobile_plugin::<serde_json::Value>(
+                "openDeveloperRepository",
+                serde_json::Value::Null,
+            )
+            .map(|_| ())
+            .map_err(|problem| problem.to_string());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err("The developer repository can only be opened from Android.".into())
+    }
+}
+
+#[tauri::command]
+fn notify_android(app: AppHandle, event: String, name: String) -> Result<bool, String> {
+    if !matches!(event.as_str(), "downloadDone" | "wallpaperProblem") { return Err("Unknown notification event.".into()) }
+    #[cfg(target_os = "android")]
+    {
+        return app.state::<AndroidWallpaper>().0
+            .run_mobile_plugin::<AndroidNotificationResult>("notify", AndroidNotificationRequest { event, name })
+            .map(|result| result.sent).map_err(|problem| problem.to_string());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, event, name);
+        Err("Android notifications are only available on Android.".into())
+    }
 }
 
 /// Changes the sound straight away. While the slider is still moving nothing is written to disk.
@@ -338,6 +443,15 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(Neko { store, library: Mutex::new(library), displays: Mutex::default(), resting: Mutex::default(), power: Mutex::default(), is_trial });
 
     let handle = app.handle();
+    #[cfg(target_os = "android")]
+    {
+        let notifications = handle.state::<Neko>().library().settings.notifications;
+        if let Err(problem) = handle.state::<AndroidWallpaper>().0
+            .run_mobile_plugin::<AndroidNotificationStatus>("setNotificationSettings", AndroidNotificationSettings::from(notifications))
+        {
+            eprintln!("Neko could not restore notification settings: {problem}");
+        }
+    }
     open_at_login(handle, wants_login);
     #[cfg(not(target_os = "android"))]
     tray::build(handle)?;
@@ -382,7 +496,7 @@ pub fn run() {
             })
             .build());
     builder
-        .invoke_handler(tauri::generate_handler![state, apply_android_wallpaper, pick_android_files, bring_in_android_files, put, play, like, remove, keep, set_settings, set_sound, files::bring_in, files::save_still, files::save_still_android, online::search, online::video_of, online::fetch])
+        .invoke_handler(tauri::generate_handler![state, apply_android_wallpaper, android_notification_status, open_android_notification_settings, open_developer_repository, notify_android, pick_android_files, bring_in_android_files, put, play, like, remove, keep, set_settings, set_sound, files::bring_in, files::save_still, files::save_still_android, online::search, online::video_of, online::fetch])
         .setup(start)
         .build(tauri::generate_context!())
         .expect("Neko could not start")
