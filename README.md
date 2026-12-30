@@ -26,6 +26,10 @@ Or do it by hand:
 
 Neko opens when you log in and uses a still from your wallpaper as the system wallpaper. You can change both in Settings.
 
+## Install it on Android
+
+Download [Neko-Android.apk](https://github.com/rhitverse/Neko/releases/latest/download/Neko-Android.apk), open it on your phone, and allow installation from your browser or file manager if Android asks. This direct-download APK is signed with a development key and is not a Play Store release.
+
 ## Build it yourself
 
 
