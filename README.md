@@ -1,6 +1,14 @@
-# Neko
+<p align="center">
+  <img src="docs/images/neko-logo.png" alt="Neko cat logo" width="160">
+</p>
 
-Free, open source live wallpapers. Use your own videos and pictures, or find free ones inside the app.
+<h1 align="center">Neko</h1>
+
+<p align="center">Free, open source live wallpapers. Use your own videos and pictures, or find free ones inside the app.</p>
+
+<p align="center">
+  <img src="docs/images/neko-desktop.png" alt="Neko desktop app showing a wallpaper collection and player controls" width="100%">
+</p>
 
 - Plays on Mac and Android. The Android app can set still and video wallpapers using Android's wallpaper preview.
 - Remembers what each display shows, and opens quietly when you log in.
